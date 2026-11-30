@@ -1,6 +1,7 @@
 'use client';
 
 import BusinessDashboard from '@/components/BusinessDashboard';
+import CatalogPricingDashboard from '@/components/CatalogPricingDashboard';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Globe, Lock, LogOut, MessageSquareLock, RefreshCw, Upload } from 'lucide-react';
@@ -248,6 +249,7 @@ export default function PainelLojaPage() {
 
         <div className="mt-4 text-right"><button className="text-sm font-bold text-amh-red" onClick={async()=>{await fetch('/api/internal/auth',{method:'DELETE'});setAuthenticated(false);setOrders([])}}>Terminar sessão</button></div>
         <BusinessDashboard name="Delmar · Sr. Pedro" />
+        <CatalogPricingDashboard />
         {/* Ferramentas de Catálogo & Sincronização */}
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">

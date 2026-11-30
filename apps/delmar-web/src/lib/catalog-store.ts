@@ -96,6 +96,11 @@ async function importCatalogRowsInternal(
       String(raw.description ?? raw.descricao ?? raw.descrição ?? '').trim() ||
       `${name} — disponível no Supermercado Casa Del Mar.`;
     const badge = String(raw.badge ?? raw.etiqueta ?? '').trim() || undefined;
+    const ean = String(raw.ean ?? raw.codigo_barras ?? raw.barcode ?? '').trim() || undefined;
+    const rawImg = String(raw.imageUrl ?? raw.imagem ?? raw.image ?? '').trim();
+    const imageUrl = /^https?:\/\//i.test(rawImg) || rawImg.startsWith('/') ? rawImg : undefined;
+    const rawOrig = parsePrice(String(raw.originalPrice ?? raw.preco_original ?? ''));
+    const originalPrice = Number.isFinite(rawOrig) && rawOrig > price ? rawOrig : undefined;
     const isFlyerOffer = parseBool(
       (raw.isFlyerOffer ?? raw.promocao ?? raw.promoção ?? raw.folheto) as string | boolean,
     );
@@ -117,6 +122,9 @@ async function importCatalogRowsInternal(
         name,
         category,
         price,
+        ...(originalPrice !== undefined ? { originalPrice } : {}),
+        ...(ean !== undefined ? { ean } : {}),
+        ...(imageUrl !== undefined ? { imageUrl } : {}),
         unit,
         description,
         badge: badge ?? (isFlyerOffer ? 'Folheto' : current[existingIdx].badge),
@@ -133,11 +141,14 @@ async function importCatalogRowsInternal(
       current.push({
         id: id || `prod-${Date.now()}-${added}`,
         sku,
+        ...(ean ? { ean } : {}),
         name,
         category,
         price,
+        ...(originalPrice !== undefined ? { originalPrice } : {}),
         unit,
         badge: badge ?? (isFlyerOffer ? 'Folheto' : undefined),
+        ...(imageUrl ? { imageUrl } : {}),
         isFlyerOffer,
         isOwnBrand,
         description,
@@ -155,3 +166,106 @@ async function importCatalogRowsInternal(
 
 let pendingImport:Promise<unknown>=Promise.resolve();
 export function importCatalogRows(rows:Array<Record<string,string|number|boolean>>):Promise<ImportSummary>{const next=pendingImport.then(()=>importCatalogRowsInternal(rows));pendingImport=next.catch(()=>undefined);return next;}
+
+function clampCentsPrice(cents: number): number {
+  return Number((Math.max(1, Math.round(cents)) / 100).toFixed(2));
+}
+
+export interface ProductUpdateInput {
+  sku: string;
+  price?: number;
+  deltaCents?: number;
+  isFlyerOffer?: boolean;
+  badge?: string;
+  inStock?: boolean;
+  imageUrl?: string;
+  ean?: string;
+}
+
+export function updateCatalogProduct(input: ProductUpdateInput): Promise<CatalogProduct> {
+  const next = pendingImport.then(async () => {
+    const current = [...(await getCatalogProducts())];
+    const idx = current.findIndex((p) => p.sku.toLowerCase() === String(input.sku || '').trim().toLowerCase());
+    if (idx === -1) throw new Error('Produto não encontrado.');
+    const item = { ...current[idx] };
+    const previousPrice = item.price;
+
+    if (typeof input.deltaCents === 'number' && Number.isFinite(input.deltaCents)) {
+      item.price = clampCentsPrice(Math.round(item.price * 100) + Math.round(input.deltaCents));
+    } else if (typeof input.price === 'number' && Number.isFinite(input.price) && input.price > 0) {
+      item.price = clampCentsPrice(Math.round(input.price * 100));
+    }
+
+    if (typeof input.isFlyerOffer === 'boolean') {
+      item.isFlyerOffer = input.isFlyerOffer;
+      if (input.isFlyerOffer) {
+        if (!item.originalPrice && item.price < previousPrice) {
+          item.originalPrice = previousPrice;
+        }
+        item.badge = input.badge || item.badge || 'Promoção';
+      } else {
+        delete item.originalPrice;
+        if (item.badge === 'Promoção' || item.badge === 'Folheto') {
+          delete item.badge;
+        }
+      }
+    } else if (item.isFlyerOffer && item.price < previousPrice && !item.originalPrice) {
+      item.originalPrice = previousPrice;
+    }
+
+    if (typeof input.inStock === 'boolean') item.inStock = input.inStock;
+    if (typeof input.ean === 'string') {
+      const cleanEan = input.ean.trim();
+      if (cleanEan) item.ean = cleanEan;
+      else delete item.ean;
+    }
+    if (typeof input.imageUrl === 'string') {
+      const cleanImg = input.imageUrl.trim();
+      if (/^https?:\/\//i.test(cleanImg) || cleanImg.startsWith('/')) item.imageUrl = cleanImg;
+      else if (cleanImg === '') delete item.imageUrl;
+    }
+
+    current[idx] = item;
+    await saveCatalogProducts(current);
+    return item;
+  });
+  pendingImport = next.catch(() => undefined);
+  return next;
+}
+
+export interface BulkAdjustInput {
+  category?: 'Todas' | ProductCategory;
+  deltaCents?: number;
+  percent?: number;
+}
+
+export function bulkAdjustCatalog(input: BulkAdjustInput): Promise<{ updated: number; items: CatalogProduct[] }> {
+  const next = pendingImport.then(async () => {
+    const current = [...(await getCatalogProducts())];
+    const targetCat = input.category && input.category !== 'Todas' ? input.category : null;
+    let updated = 0;
+
+    for (let i = 0; i < current.length; i++) {
+      const p = current[i];
+      if (targetCat && p.category !== targetCat) continue;
+      let nextCents = Math.round(p.price * 100);
+      if (typeof input.deltaCents === 'number' && Number.isFinite(input.deltaCents) && input.deltaCents !== 0) {
+        nextCents += Math.round(input.deltaCents);
+      } else if (typeof input.percent === 'number' && Number.isFinite(input.percent) && input.percent !== 0) {
+        nextCents = Math.round(nextCents * (1 + input.percent / 100));
+      } else {
+        continue;
+      }
+      const nextPrice = clampCentsPrice(nextCents);
+      if (nextPrice !== p.price) {
+        current[i] = { ...p, price: nextPrice };
+        updated++;
+      }
+    }
+
+    await saveCatalogProducts(current);
+    return { updated, items: current };
+  });
+  pendingImport = next.catch(() => undefined);
+  return next;
+}
