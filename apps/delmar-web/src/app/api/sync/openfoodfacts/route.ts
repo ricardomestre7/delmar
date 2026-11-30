@@ -11,7 +11,20 @@ interface OffProduct {
   image_front_url?: string;
 }
 
+function isSameOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.get('host');
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) {
+    return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
+  }
   if (!(await isStaffAuthenticated())) {
     return NextResponse.json({ error: 'Autenticação necessária.' }, { status: 401 });
   }

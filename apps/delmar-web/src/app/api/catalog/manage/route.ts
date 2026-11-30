@@ -3,7 +3,20 @@ import { isStaffAuthenticated } from '@/lib/internal-auth';
 import { bulkAdjustCatalog, updateCatalogProduct } from '@/lib/catalog-store';
 import type { ProductCategory } from '@/lib/catalog-data';
 
+function isSameOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.get('host');
+  } catch {
+    return false;
+  }
+}
+
 export async function PATCH(req: NextRequest) {
+  if (!isSameOrigin(req)) {
+    return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
+  }
   if (!(await isStaffAuthenticated())) {
     return NextResponse.json({ error: 'Autenticação necessária.' }, { status: 401 });
   }
