@@ -18,16 +18,27 @@ export function AmhHeroBanner() {
             Supermercado Casa Del Mar · {STORE_PROFILE.locality}, {STORE_PROFILE.city}
           </div>
 
-          <h1 className="amh-display mt-5 text-amh-navy">
-            O supermercado da{' '}
-            <span className="text-amh-red">sua casa</span> no Furadouro.
-          </h1>
+          <div className="mt-5 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+            <img
+              src="/images/delmar-avatar-entrada.jpg"
+              alt="Sr. Delmar a dar as boas-vindas com o cesto de frescos"
+              width={180}
+              height={216}
+              className="h-44 w-auto shrink-0 rounded-3xl border border-stone-200 bg-white object-contain p-1.5 shadow-md"
+            />
+            <div>
+              <h1 className="amh-display text-amh-navy">
+                O supermercado da{' '}
+                <span className="text-amh-red">sua casa</span> no Furadouro.
+              </h1>
 
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-amh-slate sm:text-xl">
-            Pão fresquinho, saladas vindas da horta diariamente e o atendimento próximo de
-            quem faz parte do Furadouro. No <strong>Delmar</strong>, cada visita tem o cuidado
-            de uma casa de família.
-          </p>
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-amh-slate sm:text-xl">
+                Pão fresquinho, saladas vindas da horta diariamente e o atendimento próximo de
+                quem faz parte do Furadouro. No <strong>Delmar</strong>, cada visita tem o cuidado
+                de uma casa de família.
+              </p>
+            </div>
+          </div>
 
           <div className="mt-8 flex flex-wrap gap-3.5">
             <Link

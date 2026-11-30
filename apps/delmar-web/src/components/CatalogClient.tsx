@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Sparkles } from 'lucide-react';
+import { Package, Plus, Search, Sparkles } from 'lucide-react';
 import {
   CATALOG_PRODUCTS,
   CatalogProduct,
@@ -134,44 +134,71 @@ export function CatalogClient({
           </p>
         </div>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {filtered.map((product: CatalogProduct) => (
             <article
               key={product.id}
-              className="flex flex-col justify-between rounded-3xl border border-stone-200 bg-white p-5 shadow-sm transition hover:border-amh-red/40 hover:shadow-md"
+              className="flex flex-col justify-between rounded-3xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-amh-red/40 hover:shadow-md"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
-                    {product.category}
-                  </span>
+                <div className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-2xl bg-stone-50">
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      loading="lazy"
+                      className="h-full w-full object-contain p-2"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-1 text-stone-300">
+                      <Package className="h-8 w-8" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                        {product.sku}
+                      </span>
+                    </div>
+                  )}
                   {product.badge && (
-                    <span className="rounded-full bg-amh-cream px-2.5 py-0.5 text-[11px] font-bold text-amh-navy">
+                    <span className="absolute right-2 top-2 rounded-full bg-amh-red px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
                       {product.badge}
                     </span>
                   )}
                 </div>
-                <h3 className="mt-2.5 text-lg font-extrabold text-amh-navy">{product.name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-amh-slate">
+
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amh-red">
+                    {product.category}
+                  </span>
+                </div>
+                <h3 className="mt-1.5 text-base font-extrabold leading-snug text-amh-navy">
+                  {product.name}
+                </h3>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-amh-slate">
                   {product.description}
                 </p>
               </div>
 
-              <div className="mt-5 flex items-end justify-between border-t border-stone-100 pt-4">
+              <div className="mt-4 flex items-end justify-between border-t border-stone-100 pt-3">
                 <div>
-                  <p className="text-2xl font-extrabold text-amh-navy">
-                    {formatEur(product.price)}
-                  </p>
-                  <p className="text-xs text-stone-500">
+                  <div className="flex items-baseline gap-1.5">
+                    <p className="text-2xl font-extrabold text-amh-navy">
+                      {formatEur(product.price)}
+                    </p>
+                    {product.originalPrice && product.originalPrice > product.price && (
+                      <span className="text-xs font-semibold text-stone-400 line-through">
+                        {formatEur(product.originalPrice)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-stone-500">
                     por {product.unit} · Ref. {product.sku}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => addItem(product, 1)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-amh-red px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amh-red-deep"
+                  className="inline-flex items-center gap-1 rounded-full bg-amh-red px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-amh-red-deep"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   Adicionar
                 </button>
               </div>
