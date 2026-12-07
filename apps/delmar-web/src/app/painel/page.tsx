@@ -1,3 +1,4 @@
+import MarketplacePanel from '@/components/MarketplacePanel';
 'use client';
 
 import CommunityAdmin from '@/components/CommunityAdmin';
@@ -255,6 +256,7 @@ export default function PainelLojaPage() {
         <BusinessDashboard name="Delmar · Sr. Pedro" />
         <CommunityAdmin />
         <RetailConnectPanel />
+        <MarketplacePanel />
         <ReferenceLibraryPanel />
         <AmanhecerImportPanel />
         <CatalogImagePanel />
