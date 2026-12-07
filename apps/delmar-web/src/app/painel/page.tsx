@@ -1,6 +1,7 @@
 'use client';
 
 import CommunityAdmin from '@/components/CommunityAdmin';
+import RetailConnectPanel from '@/components/RetailConnectPanel';
 import ReferenceLibraryPanel from '@/components/ReferenceLibraryPanel';
 import AmanhecerImportPanel from '@/components/AmanhecerImportPanel';
 import CatalogImagePanel from '@/components/CatalogImagePanel';
@@ -253,6 +254,7 @@ export default function PainelLojaPage() {
         <div className="mt-4 text-right"><button className="text-sm font-bold text-amh-red" onClick={async()=>{await fetch('/api/internal/auth',{method:'DELETE'});setAuthenticated(false);setOrders([])}}>Terminar sessão</button></div>
         <BusinessDashboard name="Delmar · Sr. Pedro" />
         <CommunityAdmin />
+        <RetailConnectPanel />
         <ReferenceLibraryPanel />
         <AmanhecerImportPanel />
         <CatalogImagePanel />
