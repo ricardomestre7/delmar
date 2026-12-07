@@ -14,6 +14,7 @@ export default function HomePage() {
     <>
       <AmhHeroBanner />
       <AmhBigNumbers />
+      <section className="bg-amh-cream px-4 py-10"><div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-2xl font-bold text-amh-navy">Minha Rede Privada</h2><p>Comunicados exclusivos para os clientes Delmar.</p></div><Link href="/minha-rede" className="rounded-full bg-amh-red px-6 py-3 font-bold text-white">Entrar na comunidade →</Link></div></section>
       <section aria-labelledby="natal-title" className="bg-amh-navy px-4 py-12 text-white sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl">
