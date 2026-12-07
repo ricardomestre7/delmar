@@ -1,0 +1,5 @@
+import {marketplacePricing} from '@/lib/module-pricing';
+import {marketplaceRelease} from '@/lib/marketplace-release';
+export default function MarketplacePanel(){
+ return <section className="mt-8 rounded-3xl border bg-white p-6 space-y-4"><p className="text-sm font-semibold">{marketplaceRelease.label}</p><h2 className="text-2xl font-bold">MINHA REDE Marketplace</h2><p>Amplie o seu negócio com extensões opcionais da CYLINDERMARGIN. A partir de 9,99 €/mês.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{marketplacePricing.map(m=><article key={m.id} className="rounded-2xl border p-4"><h3 className="font-bold">{m.name}</h3><p className="text-sm">{m.description}</p><p className="mt-3 text-sm font-semibold">{(m.amountMinor/100).toLocaleString('pt-PT',{style:'currency',currency:m.currency})}/mês · Em breve</p></article>)}</div><p className="text-xs">Lançamento progressivo previsto a partir de janeiro de 2027. Sem compras ou cobranças nesta fase. As funcionalidades existentes mantêm-se disponíveis.</p></section>;
+}
