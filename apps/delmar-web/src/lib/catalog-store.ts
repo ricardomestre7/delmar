@@ -82,6 +82,8 @@ async function importCatalogRowsInternal(
 
   for (const raw of rows) {
     const sku = String(raw.sku ?? raw.codigo ?? '').trim();
+    const rawEan=String(raw.ean ?? raw.gtin ?? raw.barcode ?? '').trim();
+    const ean=/^(\d{8}|\d{12,14})$/.test(rawEan)?rawEan:undefined;
     const name = String(raw.name ?? raw.nome ?? raw.produto ?? '').trim();
     const price = parsePrice(String(raw.price ?? raw.preco ?? raw.preço ?? ''));
 
@@ -114,6 +116,7 @@ async function importCatalogRowsInternal(
     if (existingIdx !== -1) {
       current[existingIdx] = {
         ...current[existingIdx],
+        ...(ean?{ean}:{}),
         name,
         category,
         price,
@@ -133,6 +136,7 @@ async function importCatalogRowsInternal(
       current.push({
         id: id || `prod-${Date.now()}-${added}`,
         sku,
+        ean,
         name,
         category,
         price,
