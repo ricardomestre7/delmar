@@ -38,30 +38,41 @@ export interface StoreOrder {
 
 const DATA_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), 'data'), 'orders.json');
 
-// Fallback em memória caso o sistema de ficheiros seja read-only
-let memoryOrders: StoreOrder[] = [];
+// Serialize mutations within the single application process.
+let pendingWrite: Promise<unknown> = Promise.resolve();
+function serialize<T>(task: () => Promise<T>): Promise<T> {
+  const result = pendingWrite.then(task);
+  pendingWrite = result.catch(() => undefined);
+  return result;
+}
 
 async function readOrdersFromDisk(): Promise<StoreOrder[]> {
   try {
-    const raw = await fs.readFile(DATA_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      memoryOrders = parsed;
-      return parsed;
-    }
-    return memoryOrders;
-  } catch {
-    return memoryOrders;
+    const parsed = JSON.parse(await fs.readFile(DATA_FILE, 'utf8'));
+    if (!Array.isArray(parsed)) throw new Error('Invalid order storage');
+    return parsed;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    console.error('Order storage read failed');
+    throw new Error('Armazenamento de encomendas indisponível.');
   }
 }
 
 async function writeOrdersToDisk(orders: StoreOrder[]): Promise<void> {
-  memoryOrders = orders;
+  const temporary = DATA_FILE + '.tmp';
   try {
     await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-    await fs.writeFile(DATA_FILE, JSON.stringify(orders, null, 2), 'utf8');
+    const handle = await fs.open(temporary, 'w', 0o600);
+    try {
+      await handle.writeFile(JSON.stringify(orders, null, 2), 'utf8');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await fs.rename(temporary, DATA_FILE);
   } catch {
-    // Mantém em memória se o volume não permitir escrita
+    console.error('Order storage write failed');
+    throw new Error('Não foi possível guardar a encomenda. Tente novamente.');
   }
 }
 
@@ -148,10 +159,12 @@ export async function createOrder(payload: CreateOrderPayload): Promise<StoreOrd
     updatedAt: now,
   };
 
-  const orders = await readOrdersFromDisk();
-  orders.unshift(order);
-  await writeOrdersToDisk(orders);
-  return order;
+  return serialize(async () => {
+    const orders = await readOrdersFromDisk();
+    orders.unshift(order);
+    await writeOrdersToDisk(orders);
+    return order;
+  });
 }
 
 export async function updateOrderStatus(idOrCode: string, status: OrderStatus): Promise<StoreOrder | null> {
@@ -159,6 +172,7 @@ export async function updateOrderStatus(idOrCode: string, status: OrderStatus): 
   if (!validStatuses.includes(status)) {
     throw new Error('Estado de encomenda inválido.');
   }
+  return serialize(async () => {
   const orders = await readOrdersFromDisk();
   const idx = orders.findIndex(
     (o) => o.id === idOrCode || o.code.toUpperCase() === idOrCode.trim().toUpperCase(),
@@ -172,6 +186,7 @@ export async function updateOrderStatus(idOrCode: string, status: OrderStatus): 
   };
   await writeOrdersToDisk(orders);
   return orders[idx];
+  });
 }
 
 
