@@ -1,5 +1,6 @@
 'use client';
 
+import AmanhecerImportPanel from '@/components/AmanhecerImportPanel';
 import CatalogImagePanel from '@/components/CatalogImagePanel';
 import BusinessDashboard from '@/components/BusinessDashboard';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -249,6 +250,7 @@ export default function PainelLojaPage() {
 
         <div className="mt-4 text-right"><button className="text-sm font-bold text-amh-red" onClick={async()=>{await fetch('/api/internal/auth',{method:'DELETE'});setAuthenticated(false);setOrders([])}}>Terminar sessão</button></div>
         <BusinessDashboard name="Delmar · Sr. Pedro" />
+        <AmanhecerImportPanel />
         <CatalogImagePanel />
         {/* Ferramentas de Catálogo & Sincronização */}
         <div className="mt-8 grid gap-6 md:grid-cols-2">
