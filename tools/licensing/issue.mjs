@@ -1,0 +1,11 @@
+import {createPrivateKey,sign,randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+const [keyFile,installationId,domain,edition,days]=process.argv.slice(2);
+if(!keyFile||!installationId||!domain||!['managed','standalone'].includes(edition))throw Error('Usage: node issue.mjs KEY_FILE INSTALLATION_ID DOMAIN managed|standalone [DAYS]');
+if(!/^[a-z0-9.-]+$/i.test(domain))throw Error('Invalid domain');
+const issuedAt=Date.now();
+const duration=Number(days);
+if(edition==='managed'&&(!Number.isInteger(duration)||duration<1||duration>366))throw Error('Invalid validity');
+const key=createPrivateKey(readFileSync(keyFile));if(key.asymmetricKeyType!=='ed25519')throw Error('Ed25519 required');
+const payload=Buffer.from(JSON.stringify({version:1,licenseId:randomUUID(),installationId,domain:domain.toLowerCase(),product:'minha-rede',edition,issuedAt,expiresAt:edition==='managed'?issuedAt+duration*86400000:null}));
+process.stdout.write(payload.toString('base64url')+'.'+sign(null,payload,key).toString('base64url')+'\n');
