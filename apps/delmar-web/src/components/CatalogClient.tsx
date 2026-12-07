@@ -106,7 +106,7 @@ export function CatalogClient({
                 : 'bg-white text-amh-slate hover:bg-stone-100'
             }`}
           >
-            Todas ({CATALOG_PRODUCTS.length})
+            Todas ({products.length})
           </button>
           {PRODUCT_CATEGORIES.map((cat) => (
             <button
@@ -141,6 +141,7 @@ export function CatalogClient({
               className="flex flex-col justify-between rounded-3xl border border-stone-200 bg-white p-5 shadow-sm transition hover:border-amh-red/40 hover:shadow-md"
             >
               <div>
+                {product.imageUrl && <img src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" className="mb-4 h-48 w-full object-contain" onError={e=>{e.currentTarget.style.display="none"}}/>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
                     {product.category}
