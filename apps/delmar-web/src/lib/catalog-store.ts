@@ -159,3 +159,16 @@ async function importCatalogRowsInternal(
 
 let pendingImport:Promise<unknown>=Promise.resolve();
 export function importCatalogRows(rows:Array<Record<string,string|number|boolean>>):Promise<ImportSummary>{const next=pendingImport.then(()=>importCatalogRowsInternal(rows));pendingImport=next.catch(()=>undefined);return next;}
+
+export function approveCatalogImage(sku:string, candidate:{ean:string;imageUrl:string;source:string}):Promise<void>{
+ const next=pendingImport.then(async()=>{
+   const raw:unknown=JSON.parse(await fs.readFile(CATALOG_FILE,'utf8'));
+   if(!Array.isArray(raw)||!raw.length||!raw.every(p=>p&&typeof p.sku==='string'&&typeof p.name==='string'&&typeof p.price==='number'))throw Error('Catálogo persistente inválido.');
+   const products=raw as CatalogProduct[];
+   const idx=products.findIndex(p=>p.sku===sku);
+   if(idx<0||products[idx].imageUrl||(products[idx].ean||products[idx].sku)!==candidate.ean)throw Error('Produto alterado ou indisponível.');
+   products[idx]={...products[idx],imageUrl:candidate.imageUrl,imageSource:candidate.source};
+   await saveCatalogProducts(products);
+ });
+ pendingImport=next.catch(()=>undefined);return next;
+}
