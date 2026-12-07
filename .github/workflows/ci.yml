@@ -16,3 +16,6 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: docker build -t casa-delmar:validacao .
+
+      - name: Validar build Next.js utilizado no Coolify
+        run: docker build -t delmar-web:validacao apps/delmar-web
