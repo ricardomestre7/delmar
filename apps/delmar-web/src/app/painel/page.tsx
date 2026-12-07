@@ -1,5 +1,6 @@
-import MarketplacePanel from '@/components/MarketplacePanel';
 'use client';
+
+import MarketplacePanel from '@/components/MarketplacePanel';
 
 import CommunityAdmin from '@/components/CommunityAdmin';
 import RetailConnectPanel from '@/components/RetailConnectPanel';
