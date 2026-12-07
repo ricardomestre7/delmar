@@ -82,6 +82,8 @@ async function importCatalogRowsInternal(
 
   for (const raw of rows) {
     const sku = String(raw.sku ?? raw.codigo ?? '').trim();
+    const rawEan=String(raw.ean ?? raw.gtin ?? raw.barcode ?? '').trim();
+    const ean=/^(\d{8}|\d{12,14})$/.test(rawEan)?rawEan:undefined;
     const name = String(raw.name ?? raw.nome ?? raw.produto ?? '').trim();
     const price = parsePrice(String(raw.price ?? raw.preco ?? raw.preço ?? ''));
 
@@ -114,6 +116,7 @@ async function importCatalogRowsInternal(
     if (existingIdx !== -1) {
       current[existingIdx] = {
         ...current[existingIdx],
+        ...(ean?{ean}:{}),
         name,
         category,
         price,
@@ -133,6 +136,7 @@ async function importCatalogRowsInternal(
       current.push({
         id: id || `prod-${Date.now()}-${added}`,
         sku,
+        ean,
         name,
         category,
         price,
@@ -155,3 +159,16 @@ async function importCatalogRowsInternal(
 
 let pendingImport:Promise<unknown>=Promise.resolve();
 export function importCatalogRows(rows:Array<Record<string,string|number|boolean>>):Promise<ImportSummary>{const next=pendingImport.then(()=>importCatalogRowsInternal(rows));pendingImport=next.catch(()=>undefined);return next;}
+
+export function approveCatalogImage(sku:string, candidate:{ean:string;imageUrl:string;source:string}):Promise<void>{
+ const next=pendingImport.then(async()=>{
+   const raw:unknown=JSON.parse(await fs.readFile(CATALOG_FILE,'utf8'));
+   if(!Array.isArray(raw)||!raw.length||!raw.every(p=>p&&typeof p.sku==='string'&&typeof p.name==='string'&&typeof p.price==='number'))throw Error('Catálogo persistente inválido.');
+   const products=raw as CatalogProduct[];
+   const idx=products.findIndex(p=>p.sku===sku);
+   if(idx<0||products[idx].imageUrl||(products[idx].ean||products[idx].sku)!==candidate.ean)throw Error('Produto alterado ou indisponível.');
+   products[idx]={...products[idx],imageUrl:candidate.imageUrl,imageSource:candidate.source};
+   await saveCatalogProducts(products);
+ });
+ pendingImport=next.catch(()=>undefined);return next;
+}

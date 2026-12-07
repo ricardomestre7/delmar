@@ -9,6 +9,9 @@ export type ProductCategory =
 export interface CatalogProduct {
   id: string;
   sku: string;
+  ean?: string;
+  imageUrl?: string;
+  imageSource?: string;
   name: string;
   category: ProductCategory;
   price: number;

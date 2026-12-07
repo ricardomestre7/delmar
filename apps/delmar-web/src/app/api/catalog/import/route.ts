@@ -2,7 +2,7 @@ import {isStaffAuthenticated} from '@/lib/internal-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { importCatalogRows, parseCsvText } from '@/lib/catalog-store';
 
-const SAMPLE_CSV = 'sku;nome;categoria;preco;unidade;promocao;marca_propria;descricao;stock'+String.fromCharCode(13,10);
+const SAMPLE_CSV = 'sku;ean;nome;categoria;preco;unidade;promocao;marca_propria;descricao;stock'+String.fromCharCode(13,10);
 
 export async function GET() {
   return new NextResponse(SAMPLE_CSV, {
