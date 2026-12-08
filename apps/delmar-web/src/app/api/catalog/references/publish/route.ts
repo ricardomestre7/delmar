@@ -11,7 +11,7 @@ export async function POST(req:NextRequest){
   const price=typeof body.price==='number'?body.price:NaN;
   const unit=typeof body.unit==='string'?body.unit.trim():'';
   const inStock=body.inStock;
-  if(!/^\\d{8,14}$/.test(ean)||!Number.isFinite(price)||price<=0||price>100000||!unit||unit.length>80||typeof inStock!=='boolean'){
+  if(!/^[0-9]{8,14}$/.test(ean)||!Number.isFinite(price)||price<=0||price>100000||!unit||unit.length>80||typeof inStock!=='boolean'){
    return NextResponse.json({error:'Confirme referência, preço, unidade e disponibilidade.'},{status:400});
   }
   const references=await readReferences();
