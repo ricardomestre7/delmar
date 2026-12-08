@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import ReferenceShowcase from '@/components/ReferenceShowcase';
 import { CatalogClient } from '@/components/CatalogClient';
 import { readReferences } from '@/lib/reference-library';
 
@@ -25,14 +26,7 @@ export default async function MarcaPropriaPage() {
           <p className="mt-2 text-amh-slate">Montra de referência: {illustrated.length} produtos ilustrados. Preço e disponibilidade no Delmar sujeitos a confirmação. Esta secção não permite encomendas.</p>
           {unavailable && <p>Biblioteca temporariamente indisponível.</p>}
           {!unavailable && !illustrated.length && <p>Montra em preparação.</p>}
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {illustrated.map(p => <article key={p.ean} className="rounded-2xl border border-stone-200 p-3">
-              <img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="aspect-square w-full object-contain bg-white" />
-              <h3 className="mt-3 font-semibold text-amh-navy">{p.name}</h3>
-              <p className="text-sm text-amh-slate">{p.quantity}</p>
-              <a className="text-xs underline" href={'https://world.openfoodfacts.org/product/'+p.ean} target="_blank" rel="noreferrer">Open Food Facts · CC BY-SA</a>
-            </article>)}
-          </div>
+          <ReferenceShowcase items={illustrated.map(({ean,name,quantity,imageUrl,categories})=>({ean,name,quantity,imageUrl,categories}))} />
           <p className="mt-4 text-xs">Dados de referência: Open Food Facts (ODbL). Fotografias: colaboradores Open Food Facts (CC BY-SA), atribuição na página de cada produto.</p>
         </section>
       </div>
