@@ -28,7 +28,7 @@ export function CatalogClient({
   const [onlyFlyer, setOnlyFlyer] = useState(initialFilterFlyer);
 
   useEffect(() => {
-    fetch('/api/catalog', { cache: 'no-store' })
+    fetch('/api/catalog?preview=1', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && Array.isArray(data.items) && data.items.length > 0) {
@@ -40,7 +40,7 @@ export function CatalogClient({
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
-      if (!p.inStock) return false;
+      if (!p.inStock && !p.previewOnly) return false;
       if (selectedCategory !== 'Todas' && p.category !== selectedCategory) return false;
       if (onlyOwnBrand && !p.isOwnBrand) return false;
       if (onlyFlyer && !p.isFlyerOffer) return false;
@@ -161,7 +161,7 @@ export function CatalogClient({
               <div className="mt-5 flex items-end justify-between border-t border-stone-100 pt-4">
                 <div>
                   <p className="text-2xl font-extrabold text-amh-navy">
-                    {formatEur(product.price)}
+                    {product.previewOnly ? 'Preço por confirmar' : formatEur(product.price)}
                   </p>
                   <p className="text-xs text-stone-500">
                     por {product.unit} · Ref. {product.sku}
@@ -169,11 +169,12 @@ export function CatalogClient({
                 </div>
                 <button
                   type="button"
-                  onClick={() => addItem(product, 1)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-amh-red px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amh-red-deep"
+                  disabled={product.previewOnly}
+                  onClick={() => { if (!product.previewOnly) addItem(product, 1); }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-amh-red px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amh-red-deep disabled:cursor-not-allowed disabled:bg-stone-400"
                 >
                   <Plus className="h-4 w-4" />
-                  Adicionar
+                  {product.previewOnly ? 'Em preparação' : 'Adicionar'}
                 </button>
               </div>
             </article>

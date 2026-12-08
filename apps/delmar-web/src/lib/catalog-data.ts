@@ -12,6 +12,7 @@ export interface CatalogProduct {
   ean?: string;
   imageUrl?: string;
   imageSource?: string;
+  previewOnly?: boolean;
   name: string;
   category: ProductCategory;
   price: number;

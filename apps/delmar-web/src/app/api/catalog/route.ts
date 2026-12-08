@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCatalogProducts } from '@/lib/catalog-store';
-import { readReferences } from '@/lib/reference-library';
+import { readReferences, type Reference } from '@/lib/reference-library';
+import type { CatalogProduct } from '@/lib/catalog-data';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -10,10 +11,11 @@ export async function GET(req: NextRequest) {
   const flyer = searchParams.get('flyer') === 'true';
 
   const catalog = await getCatalogProducts();
+  let references: Reference[] = [];
   // Correspondência por EAN: não altera preços, stocks ou dados persistidos.
   const imageByEan = new Map<string, {imageUrl:string; imageSource:string}>();
   try {
-    const references = await readReferences();
+    references = await readReferences();
     for (const ref of references) {
       if (!ref.imageUrl || !ref.imageLicense?.includes('CC BY-SA')) continue;
       try {
@@ -25,7 +27,27 @@ export async function GET(req: NextRequest) {
     }
   } catch { /* O catálogo continua disponível sem a biblioteca */ }
 
-  const items = catalog.filter((p) => {
+  // A montra de testes inclui referências ainda não aprovadas, sem preço
+  // e sem possibilidade de encomenda. Não altera catalog.json.
+  const existingEans = new Set(catalog.map(p => p.ean).filter(Boolean));
+  const preview: CatalogProduct[] = searchParams.get('preview') === '1'
+    ? references.filter(ref => !existingEans.has(ref.ean)).map(ref => ({
+        id: 'preview-' + ref.ean,
+        sku: 'REF-' + ref.ean,
+        ean: ref.ean,
+        name: ref.name,
+        category: 'Marca Própria Amanhecer',
+        price: 0,
+        unit: ref.quantity || 'unid.',
+        description: 'Referência em testes. Preço e disponibilidade por confirmar.',
+        isOwnBrand: true,
+        isFlyerOffer: false,
+        inStock: false,
+        previewOnly: true,
+        ...(imageByEan.get(ref.ean) || {}),
+      }))
+    : [];
+  const items = [...catalog, ...preview].filter((p) => {
     if (category && category !== 'Todas' && p.category !== category) return false;
     if (ownBrand && !p.isOwnBrand) return false;
     if (flyer && !p.isFlyerOffer) return false;
