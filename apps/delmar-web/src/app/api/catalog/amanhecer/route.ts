@@ -12,7 +12,7 @@ export async function GET(req:NextRequest){
  const r=await fetch(u,{headers:{'User-Agent':'DelmarCatalog/1.0 (CylinderMargin)'},signal:AbortSignal.timeout(20000),cache:'no-store'});
  if(!r.ok)throw Error();
  const data=await r.json();
- const items=(Array.isArray(data.products)?data.products:[]).filter((p:any)=>validGtin(String(p.code))&&typeof (p.product_name_pt||p.product_name)==='string'&&String(p.brands||'').toLowerCase().split(',').some((b:string)=>b.trim()==='amanhecer')).map((p:any)=>({ean:String(p.code),name:p.product_name_pt||p.product_name,brand:p.brands,quantity:p.quantity||'',categories:p.categories_tags||[],source:'https://world.openfoodfacts.org/product/'+p.code}));
+ const items=(Array.isArray(data.products)?data.products:[]).filter((p:any)=>validGtin(String(p.code))&&typeof (p.product_name_pt||p.product_name)==='string'&&String(p.brands||'').toLowerCase().split(',').some((b:string)=>b.trim()==='amanhecer')).map((p:any)=>({ean:String(p.code),name:p.product_name_pt||p.product_name,brand:p.brands,quantity:p.quantity||'',categories:p.categories_tags||[],imageUrl:typeof p.image_front_url==='string'&&p.image_front_url.startsWith('https://images.openfoodfacts.org/')?p.image_front_url:undefined,source:'https://world.openfoodfacts.org/product/'+p.code}));
  return NextResponse.json({page,count:data.count,items,license:'ODbL',source:'Open Food Facts'});
  }catch{return NextResponse.json({error:'Fonte indisponível. Tente novamente mais tarde.'},{status:502});}
 }
