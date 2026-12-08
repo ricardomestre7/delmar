@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCatalogProducts } from '@/lib/catalog-store';
 import { readReferences, type Reference } from '@/lib/reference-library';
+import { readHiddenReferences } from '@/lib/reference-visibility';
 import type { CatalogProduct } from '@/lib/catalog-data';
 
 export async function GET(req: NextRequest) {
@@ -30,8 +31,9 @@ export async function GET(req: NextRequest) {
   // A montra de testes inclui referências ainda não aprovadas, sem preço
   // e sem possibilidade de encomenda. Não altera catalog.json.
   const existingEans = new Set(catalog.map(p => p.ean).filter(Boolean));
+  const hiddenEans = new Set(await readHiddenReferences());
   const preview: CatalogProduct[] = searchParams.get('preview') === '1'
-    ? references.filter(ref => !existingEans.has(ref.ean)).map(ref => ({
+    ? references.filter(ref => !existingEans.has(ref.ean) && !hiddenEans.has(ref.ean)).map(ref => ({
         id: 'preview-' + ref.ean,
         sku: 'REF-' + ref.ean,
         ean: ref.ean,
