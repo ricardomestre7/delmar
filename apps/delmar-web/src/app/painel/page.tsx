@@ -30,6 +30,9 @@ export default function PainelLojaPage() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [resetValid, setResetValid] = useState<'checking' | 'valid' | 'invalid' | null>(null);
   const [resetInfo, setResetInfo] = useState<string | null>(null);
@@ -111,6 +114,25 @@ export default function PainelLojaPage() {
       active = false;
     };
   }, [loadOrders]);
+
+  async function handleForgotSubmit() {
+    if (!forgotEmail.trim()) return;
+    setForgotBusy(true);
+    setForgotMsg(null);
+    try {
+      const res = await fetch('/api/internal/auth/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail.trim() }),
+      });
+      const data = await res.json();
+      setForgotMsg(data.message || data.error || 'Pedido processado.');
+    } catch {
+      setForgotMsg('Não foi possível enviar o pedido neste momento.');
+    } finally {
+      setForgotBusy(false);
+    }
+  }
 
   async function handleConfirmReset(e: React.FormEvent) {
     e.preventDefault();
@@ -409,11 +431,28 @@ export default function PainelLojaPage() {
 
           {showForgot && (
             <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-left text-xs leading-relaxed text-stone-700">
-              <p className="font-bold text-stone-900">Recuperação segura · Loja 3206</p>
+              <p className="font-bold text-stone-900">Recuperação autónoma · Loja 3206</p>
               <p className="mt-1">
-                Por segurança, a redefinição é feita por um link individual, temporário (30 min) e de utilização única.
-                Solicite ao administrador autorizado que gere o link e o encaminhe por WhatsApp.
+                Introduza o e-mail administrativo verificado do estabelecimento para receber um link temporário e de utilização única.
               </p>
+              <div className="mt-3 space-y-2">
+                <input
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="E-mail verificado da loja"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-900 focus:border-amh-red focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={forgotBusy || !forgotEmail.trim()}
+                  onClick={handleForgotSubmit}
+                  className="w-full rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
+                >
+                  {forgotBusy ? 'A enviar...' : 'Enviar link por e-mail'}
+                </button>
+              </div>
+              {forgotMsg && <p role="status" className="mt-2 font-semibold text-emerald-800">{forgotMsg}</p>}
             </div>
           )}
         </form>

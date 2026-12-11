@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { STORE_PROFILE } from './store-data';
+import { buildConfirmationEmailHtml, buildRecoveryEmailHtml, sendInstitutionalEmail } from './smtp-mailer';
 
 export const STAFF_COOKIE_NAME = 'delmar_staff_session';
 
@@ -161,7 +163,85 @@ export function validateStaffRecoveryToken(token: string): { valid: boolean; exp
   return { valid: true, expiresAt: new Date(entry.expiresAt).toISOString() };
 }
 
-export function confirmStaffPasswordReset(token: string, newPassword: string): { ok: boolean; error?: string; status?: number } {
+export function getVerifiedAdminEmail(): string {
+  const raw = (process.env.ADMIN_EMAIL || process.env.STORE_ADMIN_EMAIL || STORE_PROFILE.email || '').trim().toLowerCase();
+  return raw;
+}
+
+export function getVerifiedAdminPhone(): string {
+  return (process.env.ADMIN_PHONE || STORE_PROFILE.phoneFormatted || '').trim();
+}
+
+export async function requestAutonomousPasswordRecovery(
+  submittedEmail: string,
+  baseOrigin: string
+): Promise<{ dispatched: boolean; emailSent: boolean; phoneSent: boolean }> {
+  const clean = String(submittedEmail || '').trim().toLowerCase();
+  const verified = getVerifiedAdminEmail();
+  if (!clean || !verified || !sameSecret(clean, verified)) {
+    return { dispatched: false, emailSent: false, phoneSent: false };
+  }
+
+  const link = createStaffRecoveryLink(baseOrigin, 30);
+  let emailSent = false;
+  try {
+    const res = await sendInstitutionalEmail({
+      to: verified,
+      subject: `${STORE_PROFILE.name} (Loja ${STORE_PROFILE.code}) — Redefinir palavra-passe`,
+      text:
+        `${STORE_PROFILE.name} (Loja ${STORE_PROFILE.code})\n\n` +
+        `Recebemos um pedido para redefinir a sua palavra-passe administrativa.\n` +
+        `Aceda ao link temporário (válido por 30 minutos, utilização única):\n${link.url}\n\n` +
+        `Se não solicitou esta alteração, ignore este e-mail.`,
+      html: buildRecoveryEmailHtml({
+        storeName: STORE_PROFILE.name,
+        storeSubtitle: STORE_PROFILE.brand,
+        storeCode: STORE_PROFILE.code,
+        resetUrl: link.url,
+        ttlMinutes: link.ttlMinutes,
+        supportPhone: getVerifiedAdminPhone(),
+        supportEmail: verified,
+      }),
+    });
+    emailSent = res.sent;
+  } catch {
+    emailSent = false;
+  }
+
+  let phoneSent = false;
+  const phoneWebhook = (process.env.RECOVERY_PHONE_WEBHOOK_URL || '').trim();
+  if (phoneWebhook) {
+    try {
+      const r = await fetch(phoneWebhook, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(process.env.RECOVERY_PHONE_WEBHOOK_SECRET
+            ? { 'X-Recovery-Secret': process.env.RECOVERY_PHONE_WEBHOOK_SECRET }
+            : {}),
+        },
+        body: JSON.stringify({
+          storeCode: STORE_PROFILE.code,
+          storeName: STORE_PROFILE.name,
+          phone: getVerifiedAdminPhone(),
+          url: link.url,
+          whatsappUrl: link.whatsappUrl,
+          expiresAt: link.expiresAt,
+        }),
+      });
+      phoneSent = r.ok;
+    } catch {
+      phoneSent = false;
+    }
+  }
+
+  return { dispatched: true, emailSent, phoneSent };
+}
+
+export async function confirmStaffPasswordReset(
+  token: string,
+  newPassword: string
+): Promise<{ ok: boolean; error?: string; status?: number; confirmationSent?: boolean }> {
   if (!/^[a-f0-9]{64}$/.test(token)) {
     return { ok: false, status: 400, error: 'Ligação de recuperação inválida.' };
   }
@@ -176,10 +256,39 @@ export function confirmStaffPasswordReset(token: string, newPassword: string): {
     return { ok: false, status: 410, error: 'Esta ligação de recuperação expirou ou já foi utilizada.' };
   }
 
-  entry.usedAt = new Date(now).toISOString();
+  const changedAtIso = new Date(now).toISOString();
+  entry.usedAt = changedAtIso;
   store.resets = store.resets.filter((r) => r.tokenHash === th || (r.usedAt && r.expiresAt > now));
   store.passwordHash = hashScrypt(newPassword);
   store.sessionEpoch = (store.sessionEpoch || 1) + 1;
   writeAuthStore(store);
-  return { ok: true };
+
+  let confirmationSent = false;
+  const verified = getVerifiedAdminEmail();
+  if (verified) {
+    try {
+      const res = await sendInstitutionalEmail({
+        to: verified,
+        subject: `${STORE_PROFILE.name} (Loja ${STORE_PROFILE.code}) — Palavra-passe alterada`,
+        text:
+          `${STORE_PROFILE.name} (Loja ${STORE_PROFILE.code})\n\n` +
+          `A sua palavra-passe administrativa foi alterada em ${new Date(changedAtIso).toLocaleString('pt-PT')}.\n` +
+          `Todas as sessões anteriores foram encerradas automaticamente.\n` +
+          `Se não reconhece esta alteração, contacte o suporte: ${getVerifiedAdminPhone()}.`,
+        html: buildConfirmationEmailHtml({
+          storeName: STORE_PROFILE.name,
+          storeSubtitle: STORE_PROFILE.brand,
+          storeCode: STORE_PROFILE.code,
+          changedAtIso,
+          supportPhone: getVerifiedAdminPhone(),
+          supportEmail: verified,
+        }),
+      });
+      confirmationSent = res.sent;
+    } catch {
+      confirmationSent = false;
+    }
+  }
+
+  return { ok: true, confirmationSent };
 }

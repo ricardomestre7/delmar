@@ -83,11 +83,14 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const token = String(body.token || '');
     const password = String(body.password || '');
-    const result = confirmStaffPasswordReset(token, password);
+    const result = await confirmStaffPasswordReset(token, password);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status || 400 });
     }
-    const res = NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+    const res = NextResponse.json(
+      { ok: true, confirmationSent: Boolean(result.confirmationSent) },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
     res.cookies.delete(STAFF_COOKIE_NAME);
     return res;
   } catch {
