@@ -27,7 +27,18 @@ export default function PainelLojaPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const [resetValid, setResetValid] = useState<'checking' | 'valid' | 'invalid' | null>(null);
+  const [resetInfo, setResetInfo] = useState<string | null>(null);
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [resetting, setResetting] = useState(false);
+  const [recoveryLink, setRecoveryLink] = useState<{ url: string; whatsappUrl: string; expiresAt: string } | null>(null);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -59,6 +70,29 @@ export default function PainelLojaPage() {
 
   useEffect(() => {
     let active = true;
+    const tok = new URLSearchParams(window.location.search).get('reset');
+    if (tok) {
+      setResetToken(tok);
+      setResetValid('checking');
+      fetch(`/api/internal/auth/recovery?token=${encodeURIComponent(tok)}`, { cache: 'no-store' })
+        .then(async (r) => {
+          const d = await r.json();
+          if (!active) return;
+          if (!r.ok || !d.valid) {
+            setResetValid('invalid');
+            setResetInfo(d.error || 'Ligação de recuperação expirada ou já utilizada.');
+          } else {
+            setResetValid('valid');
+            setResetInfo(`Válido até ${new Date(d.expiresAt).toLocaleString('pt-PT')} (utilização única).`);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setResetValid('invalid');
+            setResetInfo('Não foi possível validar a ligação de recuperação.');
+          }
+        });
+    }
     fetch('/api/internal/auth', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => {
@@ -77,6 +111,67 @@ export default function PainelLojaPage() {
       active = false;
     };
   }, [loadOrders]);
+
+  async function handleConfirmReset(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetToken) return;
+    setAuthError(null);
+    if (newPass.length < 16) {
+      setAuthError('A nova senha deve ter pelo menos 16 caracteres.');
+      return;
+    }
+    if (newPass !== confirmPass) {
+      setAuthError('As senhas não coincidem.');
+      return;
+    }
+    setResetting(true);
+    try {
+      const res = await fetch('/api/internal/auth/recovery', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, password: newPass }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || 'Não foi possível redefinir a senha.');
+        return;
+      }
+      window.history.replaceState(null, '', '/painel');
+      setResetToken(null);
+      setResetValid(null);
+      setNewPass('');
+      setConfirmPass('');
+      setAuthenticated(false);
+      setAuthNotice('Senha redefinida com sucesso. Todas as sessões anteriores foram encerradas. Entre com a nova senha.');
+    } catch {
+      setAuthError('Falha ao redefinir a senha.');
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  async function handleGenerateRecoveryLink() {
+    setRecoveryBusy(true);
+    setRecoveryStatus(null);
+    try {
+      const res = await fetch('/api/internal/auth/recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRecoveryStatus(data.error || 'Não foi possível gerar o link.');
+        return;
+      }
+      setRecoveryLink(data);
+      setRecoveryStatus('Link temporário gerado. Encaminhe ao Sr. Pedro por WhatsApp.');
+    } catch {
+      setRecoveryStatus('Erro ao gerar link de recuperação.');
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -187,7 +282,73 @@ export default function PainelLojaPage() {
     );
   }
 
-  if (!authenticated) {
+  if (!authenticated || resetToken) {
+    if (resetToken) {
+      return (
+        <div className="flex min-h-[75vh] items-center justify-center bg-amh-cream/40 px-4 py-16">
+          <div className="w-full max-w-md rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-[0_20px_50px_-15px_rgba(0,0,0,0.08)] sm:p-10">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amh-red text-white shadow-sm">
+              <Lock className="h-5 w-5" />
+            </div>
+            <h1 className="mt-5 font-serif text-2xl font-bold text-stone-900 sm:text-3xl">
+              Redefinir Senha — Loja 3206
+            </h1>
+            <p className="mt-2 text-sm text-stone-600">{resetInfo || 'A validar ligação…'}</p>
+
+            {resetValid === 'valid' && (
+              <form onSubmit={handleConfirmReset} className="mt-6 space-y-3 text-left">
+                <div>
+                  <label className="block text-xs font-bold text-stone-600">Nova senha (mínimo 16 caracteres)</label>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={16}
+                    value={newPass}
+                    onChange={(e) => setNewPass(e.target.value)}
+                    className="mt-1 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-stone-900 focus:border-amh-red focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-600">Confirmar nova senha</label>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={16}
+                    value={confirmPass}
+                    onChange={(e) => setConfirmPass(e.target.value)}
+                    className="mt-1 w-full rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-stone-900 focus:border-amh-red focus:outline-none"
+                  />
+                </div>
+                {authError && <p role="alert" className="text-xs font-bold text-amh-red">{authError}</p>}
+                <button
+                  type="submit"
+                  disabled={resetting}
+                  className="w-full rounded-full bg-amh-red px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-amh-red-deep disabled:opacity-50"
+                >
+                  {resetting ? 'A guardar...' : 'Guardar nova senha'}
+                </button>
+              </form>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                window.history.replaceState(null, '', '/painel');
+                setResetToken(null);
+                setResetValid(null);
+                setAuthError(null);
+              }}
+              className="mt-5 text-xs font-bold text-stone-500 underline hover:text-amh-red"
+            >
+              Voltar ao login
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex min-h-[75vh] items-center justify-center bg-amh-cream/40 px-4 py-16">
         <form
@@ -204,6 +365,12 @@ export default function PainelLojaPage() {
           <p className="mt-2 text-sm leading-relaxed text-stone-600">
             Resultados, encomendas e gestão do Sr. Pedro (Loja 3206).
           </p>
+
+          {authNotice && (
+            <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+              {authNotice}
+            </p>
+          )}
 
           <div className="mt-6">
             <input
@@ -229,6 +396,26 @@ export default function PainelLojaPage() {
           >
             {loggingIn ? 'A entrar...' : 'Entrar no Painel Admin'}
           </button>
+
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setShowForgot((v) => !v)}
+              className="text-xs font-bold text-stone-500 underline hover:text-amh-red"
+            >
+              Esqueci-me da palavra-passe
+            </button>
+          </div>
+
+          {showForgot && (
+            <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-left text-xs leading-relaxed text-stone-700">
+              <p className="font-bold text-stone-900">Recuperação segura · Loja 3206</p>
+              <p className="mt-1">
+                Por segurança, a redefinição é feita por um link individual, temporário (30 min) e de utilização única.
+                Solicite ao administrador autorizado que gere o link e o encaminhe por WhatsApp.
+              </p>
+            </div>
+          )}
         </form>
       </div>
     );
@@ -271,6 +458,51 @@ export default function PainelLojaPage() {
         </div>
 
         <div className="mt-4 text-right"><button className="text-sm font-bold text-amh-red" onClick={async()=>{await fetch('/api/internal/auth',{method:'DELETE'});setAuthenticated(false);setOrders([])}}>Terminar sessão</button></div>
+
+        <div className="mt-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-extrabold text-amh-navy">Recuperação Segura de Acesso · Loja 3206</h2>
+              <p className="text-xs text-amh-slate">
+                Gere um link individual, temporário (30 min) e de utilização única para enviar ao Sr. Pedro por WhatsApp.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={recoveryBusy}
+              onClick={handleGenerateRecoveryLink}
+              className="rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
+            >
+              {recoveryBusy ? 'A gerar...' : 'Gerar link de recuperação (WhatsApp)'}
+            </button>
+          </div>
+          {recoveryStatus && <p className="mt-2 text-xs font-semibold text-stone-700">{recoveryStatus}</p>}
+          {recoveryLink && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 p-3">
+              <input
+                readOnly
+                value={recoveryLink.url}
+                className="min-w-[220px] flex-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-800"
+              />
+              <button
+                type="button"
+                onClick={() => navigator.clipboard?.writeText(recoveryLink.url)}
+                className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-amh-navy hover:bg-stone-100"
+              >
+                Copiar link
+              </button>
+              <a
+                href={recoveryLink.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                Encaminhar por WhatsApp ↗
+              </a>
+            </div>
+          )}
+        </div>
+
         <BusinessDashboard name="Delmar · Sr. Pedro" />
         <CommunityAdmin />
         <RetailConnectPanel />
