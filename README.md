@@ -25,7 +25,7 @@ Não há dependências npm externas nem serviços pagos obrigatórios. Requer No
 ## Desenvolvimento e verificação
 
 ```
-ADMIN_USER=gestor ADMIN_PASSWORD='<palavra-passe-de-teste-com-16-caracteres>' npm run dev
+ADMIN_USER=gestor ADMIN_PASSWORD=SUA_SENHA_DE_TESTE npm run dev
 npm run check
 npm test
 ```
