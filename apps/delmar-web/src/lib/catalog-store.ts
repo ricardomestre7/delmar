@@ -73,7 +73,7 @@ export function parseCsvText(text:string){const clean=text.charCodeAt(0)===65279
 
 async function importCatalogRowsInternal(
   rows: Array<Record<string, string | number | boolean>>,
-): Promise<ImportSummary> {
+, preview = false): Promise<ImportSummary> {
   if(!Array.isArray(rows)||!rows.length||rows.length>20000)throw Error('Envie entre 1 e 20.000 linhas de produtos.');
   const current = [...(await getCatalogProducts())];
   let added = 0;
@@ -81,6 +81,7 @@ async function importCatalogRowsInternal(
   let skipped = 0;
 
   for (const raw of rows) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { skipped++; continue; }
     const sku = String(raw.sku ?? raw.codigo ?? '').trim();
     const rawEan=String(raw.ean ?? raw.gtin ?? raw.barcode ?? '').trim();
     const ean=/^(\d{8}|\d{12,14})$/.test(rawEan)?rawEan:undefined;
@@ -118,14 +119,14 @@ async function importCatalogRowsInternal(
         ...current[existingIdx],
         ...(ean?{ean}:{}),
         name,
-        category,
+        category: raw.category === undefined && raw.categoria === undefined ? current[existingIdx].category : category,
         price,
-        unit,
-        description,
+        unit: raw.unit === undefined && raw.unidade === undefined ? current[existingIdx].unit : unit,
+        description: raw.description === undefined && raw.descricao === undefined && raw.descrição === undefined ? current[existingIdx].description : description,
         badge: badge ?? (isFlyerOffer ? 'Folheto' : current[existingIdx].badge),
-        isFlyerOffer,
-        isOwnBrand,
-        inStock,
+        isFlyerOffer: raw.isFlyerOffer === undefined && raw.promocao === undefined && raw.promoção === undefined && raw.folheto === undefined ? current[existingIdx].isFlyerOffer : isFlyerOffer,
+        isOwnBrand: raw.isOwnBrand === undefined && raw.marca_propria === undefined && raw.marcapropria === undefined ? current[existingIdx].isOwnBrand : isOwnBrand,
+        inStock: raw.inStock === undefined && raw.stock === undefined ? current[existingIdx].inStock : inStock,
       };
       updated++;
     } else {
@@ -151,14 +152,14 @@ async function importCatalogRowsInternal(
     }
   }
 
-  await saveCatalogProducts(current);
+  if (!preview) await saveCatalogProducts(current);
   return { added, updated, skipped, total: current.length };
 }
 
 
 
 let pendingImport:Promise<unknown>=Promise.resolve();
-export function importCatalogRows(rows:Array<Record<string,string|number|boolean>>):Promise<ImportSummary>{const next=pendingImport.then(()=>importCatalogRowsInternal(rows));pendingImport=next.catch(()=>undefined);return next;}
+export function importCatalogRows(rows:Array<Record<string,string|number|boolean>>, preview=false):Promise<ImportSummary>{const next=pendingImport.then(()=>importCatalogRowsInternal(rows,preview));pendingImport=next.catch(()=>undefined);return next;}
 
 export function approveCatalogImage(sku:string, candidate:{ean:string;imageUrl:string;source:string}):Promise<void>{
  const next=pendingImport.then(async()=>{
