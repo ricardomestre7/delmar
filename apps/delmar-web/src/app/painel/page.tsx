@@ -11,6 +11,7 @@ import BusinessDashboard from '@/components/BusinessDashboard';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Globe, Lock, LogOut, MessageSquareLock, RefreshCw, Upload } from 'lucide-react';
+import { parseCatalogXml } from '@/lib/catalog-xml';
 import { formatEur } from '@/lib/catalog-data';
 import type { OrderStatus, StoreOrder } from '@/lib/orders-store';
 
@@ -33,6 +34,7 @@ export default function PainelLojaPage() {
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [importErr, setImportErr] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [pendingCatalog, setPendingCatalog] = useState<{body:string; summary:{added:number;updated:number;skipped:number;total:number}; sample:Record<string,unknown>[]}|null>(null);
 
   const [syncResult, setSyncResult] = useState<{
     checkedAt?: string;
@@ -111,30 +113,45 @@ export default function PainelLojaPage() {
     if (!file) return;
     setImportMsg(null);
     setImportErr(null);
+    setPendingCatalog(null);
     setImporting(true);
     try {
+      if (file.size > 10_000_000) throw Error('Ficheiro demasiado grande (máximo 10 MB).');
       const text = await file.text();
-      const isJson = file.name.toLowerCase().endsWith('.json');
-      const res = await fetch('/api/catalog/import', {
+      const ext = file.name.toLowerCase().split('.').pop();
+      const payload = ext === 'xml' ? {items:parseCatalogXml(text)} : ext === 'json' ? JSON.parse(text) : {csv:text};
+      const body = JSON.stringify(Array.isArray(payload) ? {items:payload} : payload);
+      const res = await fetch('/api/catalog/import?preview=1', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: isJson ? text : JSON.stringify({ csv: text }),
+        body,
       });
       const data = await res.json();
       if (!res.ok) {
         setImportErr(data.error || 'Erro ao importar ficheiro.');
       } else {
-        const s = data.summary;
-        setImportMsg(
-          `Catálogo atualizado: ${s.added} novos, ${s.updated} atualizados, ${s.skipped} ignorados (total: ${s.total} artigos).`,
-        );
+        setPendingCatalog({body,summary:data.summary,sample:data.sample});
       }
-    } catch {
-      setImportErr('Falha ao ler ou enviar o ficheiro.');
+    } catch (error) {
+      setImportErr(error instanceof Error ? error.message : 'Falha ao ler ou enviar o ficheiro.');
     } finally {
       setImporting(false);
       e.target.value = '';
     }
+  }
+
+  async function confirmCatalogImport() {
+    if (!pendingCatalog || importing) return;
+    setImporting(true); setImportErr(null);
+    try {
+      const res = await fetch('/api/catalog/import', {method:'POST',headers:{'Content-Type':'application/json'},body:pendingCatalog.body});
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error || 'Erro na importação.');
+      const s = data.summary;
+      setImportMsg(`Catálogo atualizado: ${s.added} novos, ${s.updated} atualizados, ${s.skipped} ignorados (total: ${s.total} artigos).`);
+      setPendingCatalog(null);
+    } catch(error) { setImportErr(error instanceof Error ? error.message : 'Erro na importação.'); }
+    finally { setImporting(false); }
   }
 
   async function handleSyncAmanhecer() {
@@ -265,7 +282,7 @@ export default function PainelLojaPage() {
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-extrabold text-amh-navy">
-              Importar Preços & Promoções (CSV / JSON)
+              Importar Preços & Promoções (CSV / JSON / XML)
             </h2>
             <p className="mt-1 text-sm text-amh-slate">
               Carregue a tabela exportada do POS da loja ou do portal Recheio para atualizar preços,
@@ -274,10 +291,10 @@ export default function PainelLojaPage() {
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-amh-red px-5 py-2.5 text-xs font-bold text-white hover:bg-amh-red-deep">
                 <Upload className="h-4 w-4" />
-                {importing ? 'A importar...' : 'Carregar CSV / JSON'}
+                {importing ? 'A importar...' : 'Carregar CSV / JSON / XML'}
                 <input
                   type="file"
-                  accept=".csv,.json,text/csv,application/json"
+                  accept=".csv,.json,.xml,text/csv,application/json,application/xml,text/xml"
                   onChange={handleCsvUpload}
                   disabled={importing}
                   className="hidden"
@@ -291,6 +308,15 @@ export default function PainelLojaPage() {
                 Descarregar Modelo CSV
               </a>
             </div>
+            {pendingCatalog && (
+              <div className="mt-4 rounded-xl border p-3 text-sm space-y-3">
+                <strong>Pré-visualização — ainda não gravado</strong>
+                <p>{pendingCatalog.summary.added} novos · {pendingCatalog.summary.updated} atualizados · {pendingCatalog.summary.skipped} ignorados</p>
+                <ul className="max-h-48 overflow-auto text-xs">{pendingCatalog.sample.map((r,i)=><li key={i} className="border-b py-1">{String(r.sku??r.codigo??'')} · {String(r.nome??r.name??r.produto??'')} · {String(r.preco??r.price??r['preço']??'')}</li>)}</ul>
+                <button type="button" disabled={importing || pendingCatalog.summary.added+pendingCatalog.summary.updated===0} onClick={confirmCatalogImport} className="rounded-full bg-amh-red px-4 py-2 text-white disabled:opacity-50">Confirmar importação</button>
+                <button type="button" disabled={importing} onClick={()=>setPendingCatalog(null)} className="ml-3 underline">Cancelar</button>
+              </div>
+            )}
             {importMsg && (
               <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                 {importMsg}
