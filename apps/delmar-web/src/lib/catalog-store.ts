@@ -73,7 +73,8 @@ export function parseCsvText(text:string){const clean=text.charCodeAt(0)===65279
 
 async function importCatalogRowsInternal(
   rows: Array<Record<string, string | number | boolean>>,
-, preview = false): Promise<ImportSummary> {
+  preview = false,
+): Promise<ImportSummary> {
   if(!Array.isArray(rows)||!rows.length||rows.length>20000)throw Error('Envie entre 1 e 20.000 linhas de produtos.');
   const current = [...(await getCatalogProducts())];
   let added = 0;
@@ -146,7 +147,7 @@ async function importCatalogRowsInternal(
         isFlyerOffer,
         isOwnBrand,
         description,
-        inStock,
+        inStock: raw.inStock === undefined && raw.stock === undefined ? false : inStock,
       });
       added++;
     }
