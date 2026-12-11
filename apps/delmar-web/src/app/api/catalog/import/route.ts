@@ -37,8 +37,9 @@ export async function POST(req: NextRequest) {
       rows = parseCsvText(text);
     }
 
-    const summary = await importCatalogRows(rows);
-    return NextResponse.json({ ok: true, summary });
+    const preview = req.nextUrl.searchParams.get('preview') === '1';
+    const summary = await importCatalogRows(rows, preview);
+    return NextResponse.json({ ok: true, summary, preview, ...(preview ? { sample: rows.slice(0, 10) } : {}) });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro ao importar catálogo.';
     return NextResponse.json({ error: message }, { status: 400 });
