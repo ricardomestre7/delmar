@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import net from 'node:net';
@@ -9,8 +10,9 @@ import path from 'node:path';
 
 const standaloneServer = path.resolve('apps/delmar-web/.next/standalone/server.js');
 const cliScript = path.resolve('apps/delmar-web/scripts/recovery-admin.mjs');
-const initialPassword = 'apenas-testes-delmar-web-2026';
-const newPassword = 'nova-senha-pedro-web-3206-2026';
+const initialPassword = randomBytes(16).toString('hex');
+const newPassword = randomBytes(16).toString('hex');
+const smtpPass = randomBytes(12).toString('hex');
 const verifiedEmail = 'supermercadodelmar.3206@amanhecer.pt';
 
 function getFreePort() {
@@ -101,7 +103,7 @@ async function startNextStandalone(dir, smtpPort) {
       SMTP_PORT: String(smtpPort),
       SMTP_SECURE: 'false',
       SMTP_USER: 'no-reply@delmar.pt',
-      SMTP_PASS: 'smtp-test-pass',
+      SMTP_PASS: smtpPass,
       SMTP_FROM: 'Supermercado Casa Del Mar <no-reply@delmar.pt>',
       DATA_DIR: dir,
     },

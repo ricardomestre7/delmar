@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-const initialPassword = 'apenas-testes-delmar-2026';
-const newPassword = 'nova-senha-pedro-3206-2026';
-const recoverySecret = 'segredo-recuperacao-delmar-32-chars!!';
+const initialPassword = randomBytes(16).toString('hex');
+const newPassword = randomBytes(16).toString('hex');
+const recoverySecret = randomBytes(24).toString('hex');
 
 async function start(dir) {
   const child = spawn(process.execPath, ['server.mjs'], {

@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-const password='apenas-testes-delmar-2026';
+const password=randomBytes(16).toString('hex');
 async function start(dir){const child=spawn(process.execPath,['server.mjs'],{env:{...process.env,NODE_ENV:'test',PORT:'0',PUBLIC_ORIGIN:'',ADMIN_USER:'gestor',ADMIN_PASSWORD:password,DATA_DIR:dir},stdio:['ignore','pipe','pipe']});let output='',errors='';child.stderr.on('data',x=>errors+=x);const port=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error('Servidor não iniciou: '+errors))},10000);child.stdout.on('data',x=>{output+=x;const m=/porta (\d+)/.exec(output);if(m){clearTimeout(timeout);resolve(m[1])}});child.on('exit',code=>{clearTimeout(timeout);reject(Error('Servidor terminou '+code+': '+errors))})});return{child,base:'http://127.0.0.1:'+port,stop:()=>new Promise(resolve=>{child.once('exit',resolve);child.kill('SIGTERM')})}}
 test('catálogo, autenticação, gestão, pedidos e persistência',async t=>{const dir=await mkdtemp(path.join(os.tmpdir(),'delmar-test-'));let server=await start(dir),cookie='';
 const call=async(url,method='GET',data,extra={})=>{const r=await fetch(server.base+url,{method,headers:{Origin:server.base,...(data?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...extra},body:data?JSON.stringify(data):undefined});const body=await r.json();return{r,body}};

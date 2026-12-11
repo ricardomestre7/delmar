@@ -1,6 +1,6 @@
-import subprocess,tempfile,os,time,json,urllib.request,urllib.error,shutil
+import subprocess,tempfile,os,time,json,urllib.request,urllib.error,shutil,secrets
 from pathlib import Path
-origin='http://127.0.0.1:3221';password='apenas-teste-negocio-2026'
+origin='http://127.0.0.1:3221';password=secrets.token_hex(16)
 def run(root,pharmacy):
  tmp=tempfile.mkdtemp(prefix='negocio-test-');env={**os.environ,'PUBLIC_ORIGIN':origin,'ADMIN_PASSWORD':password,'REQUESTS_ENABLED':'true','DATA_DIR':tmp}
  # Delmar stores its existing orders/catalog relative to cwd. Keep tests disposable by seeding no public orders and removing only our test catalogue if newly created.
