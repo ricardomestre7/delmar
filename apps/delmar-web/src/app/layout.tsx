@@ -1,10 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { CartProvider } from '@/components/CartContext';
 import { CartDrawer } from '@/components/CartDrawer';
 import { AmhMenu } from '@/components/amh/AmhMenu';
 import { AmhFooter } from '@/components/amh/AmhFooter';
 import { STORE_PROFILE } from '@/lib/store-data';
+import ClientAppBar from '@/components/ClientAppBar';
 
 export const metadata: Metadata = {
   title: {
@@ -12,7 +13,12 @@ export const metadata: Metadata = {
     template: `%s | ${STORE_PROFILE.name}`,
   },
   description: STORE_PROFILE.tagline,
+  applicationName: 'Delmar',
+  appleWebApp: { capable: true, title: 'Delmar', statusBarStyle: 'default' },
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 };
+
+export const viewport: Viewport = { themeColor: '#ed1b28' };
 
 export default function RootLayout({
   children,
@@ -27,6 +33,7 @@ export default function RootLayout({
           <CartDrawer />
           <main className="flex-1">{children}</main>
           <AmhFooter />
+          <ClientAppBar />
         </CartProvider>
       </body>
     </html>

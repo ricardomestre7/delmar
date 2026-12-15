@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { getCatalogProducts } from './catalog-store';
 
 export type OrderStatus = 'pendente' | 'em_preparacao' | 'pronto' | 'entregue';
@@ -84,7 +85,7 @@ export async function listOrders(): Promise<StoreOrder[]> {
 export async function findOrderByCode(code: string): Promise<StoreOrder | null> {
   const normalized = code.trim().toUpperCase();
   const orders = await readOrdersFromDisk();
-  return orders.find((o) => o.code.toUpperCase() === normalized || o.id === code) ?? null;
+  return orders.find((o) => o.code.toUpperCase() === normalized) ?? null;
 }
 
 export interface CreateOrderPayload {
@@ -95,33 +96,65 @@ export interface CreateOrderPayload {
   deliveryAddress?: string;
   notes?: string;
   items: OrderItemInput[];
+  consent?: boolean;
 }
 
-export async function createOrder(payload: CreateOrderPayload): Promise<StoreOrder> {
-  const customerName = payload.customerName.trim();
-  const customerPhone = payload.customerPhone.trim();
-  if (!customerName || customerName.length < 2) {
-    throw new Error('Indique o seu nome completo.');
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I
+
+function newOrderCode(existing: Set<string>): string {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const bytes = randomBytes(8);
+    let s = '';
+    for (const b of bytes) s += CODE_ALPHABET[b % CODE_ALPHABET.length];
+    const code = `DM-${s}`;
+    if (!existing.has(code)) return code;
   }
-  if (!customerPhone || customerPhone.length < 9) {
+  throw new Error('Não foi possível gerar o código da encomenda. Tente novamente.');
+}
+
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim() : '').slice(0, max + 1);
+
+export async function createOrder(payload: CreateOrderPayload): Promise<StoreOrder> {
+  if (!payload || typeof payload !== 'object') throw new Error('Pedido inválido.');
+  const customerName = text(payload.customerName, 100);
+  const customerPhone = text(payload.customerPhone, 20);
+  const deliveryAddress = text(payload.deliveryAddress, 300);
+  const notes = text(payload.notes, 1000);
+  const pickupWindow = text(payload.pickupWindow, 100);
+  if (customerName.length < 2 || customerName.length > 100) {
+    throw new Error('Indique o seu nome (2 a 100 caracteres).');
+  }
+  if (!/^[+\d\s()-]{9,20}$/.test(customerPhone)) {
     throw new Error('Indique um número de telefone válido.');
   }
-  if (payload.fulfillment === 'entrega_furadouro' && !payload.deliveryAddress?.trim()) {
+  if (payload.fulfillment !== 'levantamento' && payload.fulfillment !== 'entrega_furadouro') {
+    throw new Error('Escolha levantamento na loja ou entrega.');
+  }
+  if (payload.fulfillment === 'entrega_furadouro' && !deliveryAddress) {
     throw new Error('Indique a morada no Furadouro para entrega.');
+  }
+  if (deliveryAddress.length > 300) throw new Error('A morada é demasiado longa (máximo 300 caracteres).');
+  if (notes.length > 1000) throw new Error('A nota é demasiado longa (máximo 1000 caracteres).');
+  if (pickupWindow.length > 100) throw new Error('Horário de levantamento inválido.');
+  if (payload.consent !== true) {
+    throw new Error('Confirme que leu a Política de Privacidade para enviar a encomenda.');
   }
   if (!Array.isArray(payload.items) || payload.items.length === 0) {
     throw new Error('Adicione pelo menos um produto à encomenda.');
   }
+  if (payload.items.length > 100) throw new Error('Máximo de 100 produtos diferentes por encomenda.');
 
   const catalog = await getCatalogProducts();
   const lineItems: OrderLineItem[] = [];
   for (const reqItem of payload.items) {
-    const product = catalog.find((p) => p.id === reqItem.productId);
+    const product = catalog.find((p) => p.id === reqItem?.productId);
     if (!product) {
-      throw new Error(`Produto inválido: ${reqItem.productId}`);
+      throw new Error('Um dos produtos já não está disponível. Atualize o carrinho.');
+    }
+    if (!product.inStock || !(product.price > 0)) {
+      throw new Error(`«${product.name}» está esgotado ou sem preço confirmado.`);
     }
     const qty = Math.max(1, Math.min(50, Math.floor(Number(reqItem.quantity) || 0)));
-    if (qty <= 0) continue;
     const lineTotal = Number((product.price * qty).toFixed(2));
     lineItems.push({
       productId: product.id,
@@ -134,33 +167,27 @@ export async function createOrder(payload: CreateOrderPayload): Promise<StoreOrd
     });
   }
 
-  if (lineItems.length === 0) {
-    throw new Error('Nenhum item válido na encomenda.');
-  }
-
   const total = Number(lineItems.reduce((sum, item) => sum + item.lineTotal, 0).toFixed(2));
   const now = new Date().toISOString();
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  const code = `DM-${randomSuffix}`;
-
-  const order: StoreOrder = {
-    id: `${Date.now()}-${randomSuffix}`,
-    code,
-    customerName,
-    customerPhone,
-    fulfillment: payload.fulfillment,
-    pickupWindow: payload.pickupWindow || 'Hoje — Próxima hora disponível',
-    deliveryAddress: payload.deliveryAddress?.trim() || undefined,
-    notes: payload.notes?.trim() || undefined,
-    items: lineItems,
-    total,
-    status: 'pendente',
-    createdAt: now,
-    updatedAt: now,
-  };
 
   return serialize(async () => {
     const orders = await readOrdersFromDisk();
+    const code = newOrderCode(new Set(orders.map((o) => o.code.toUpperCase())));
+    const order: StoreOrder = {
+      id: randomUUID(),
+      code,
+      customerName,
+      customerPhone,
+      fulfillment: payload.fulfillment,
+      pickupWindow: pickupWindow || 'Hoje — Próxima hora disponível',
+      deliveryAddress: payload.fulfillment === 'entrega_furadouro' ? deliveryAddress : undefined,
+      notes: notes || undefined,
+      items: lineItems,
+      total,
+      status: 'pendente',
+      createdAt: now,
+      updatedAt: now,
+    };
     orders.unshift(order);
     await writeOrdersToDisk(orders);
     return order;

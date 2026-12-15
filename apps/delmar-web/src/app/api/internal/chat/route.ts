@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isStaffAuthenticated } from '@/lib/internal-auth';
+import {staffWithRole} from '@/lib/internal-auth';
+import { badOrigin } from '@/lib/client-ip';
+
+const SETORES = ['Balcão / Caixa', 'Padaria / Frescos', 'Talho / Charcutaria', 'Armazém / Reposição'];
 import {
   InternalChannel,
   listInternalMessages,
@@ -7,7 +10,7 @@ import {
 } from '@/lib/internal-chat-store';
 
 export async function GET(req: NextRequest) {
-  if (!(await isStaffAuthenticated())) {
+  if (!(await staffWithRole(['encarregado','moderador']))) {
     return NextResponse.json({ error: 'Acesso restrito à equipa.' }, { status: 401 });
   }
   const { searchParams } = new URL(req.url);
@@ -17,16 +20,22 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await isStaffAuthenticated())) {
+  const session = await staffWithRole(['encarregado','moderador']);
+  if (!session) {
     return NextResponse.json({ error: 'Acesso restrito à equipa.' }, { status: 401 });
   }
+  if (badOrigin(req)) return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
   try {
     const body = await req.json();
+    const text = typeof body.text === 'string' ? body.text : '';
+    if (text.length > 2000) throw new Error('Mensagem demasiado longa (máximo 2000 caracteres).');
+    // O nome e o papel vêm da sessão: ninguém escreve em nome de outra pessoa.
+    const setor = SETORES.includes(body.senderRole) ? ` · ${body.senderRole}` : '';
     const message = await postInternalMessage({
       channel: body.channel,
-      senderName: body.senderName,
-      senderRole: body.senderRole,
-      text: body.text,
+      senderName: session.name,
+      senderRole: (session.role === 'encarregado' ? 'Encarregado' : 'Moderadora') + setor,
+      text,
     });
     return NextResponse.json({ message }, { status: 201 });
   } catch (err) {
@@ -34,4 +43,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
-

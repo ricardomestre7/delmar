@@ -1,28 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   hasStaffPasswordConfigured,
-  verifyStaffPassword,
-  isStaffAuthenticated,
+  getStaffSession,
+  verifyStaffLogin,
   STAFF_COOKIE_NAME,
   createStaffSession,
 } from '@/lib/internal-auth';
-
-const attempts = new Map<string, { n: number; until: number }>();
+import { allowRequest, badOrigin, clientIp } from '@/lib/client-ip';
 
 export async function GET() {
+  const s = await getStaffSession();
   return NextResponse.json(
-    { authenticated: await isStaffAuthenticated() },
+    { authenticated: Boolean(s), role: s?.role ?? null, name: s?.name ?? null },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const origin = req.headers.get('origin');
-    const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || req.nextUrl.protocol.replace(':', '');
-    const host = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || req.headers.get('host');
-    const expectedOrigin = process.env.PUBLIC_ORIGIN || (host ? `${proto}://${host}` : req.nextUrl.origin);
-    if (origin && origin !== expectedOrigin) {
+    if (badOrigin(req)) {
       return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
     }
     if (!hasStaffPasswordConfigured()) {
@@ -31,26 +27,18 @@ export async function POST(req: NextRequest) {
         { status: 503 }
       );
     }
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'local';
-    if (attempts.size > 10000) {
-      for (const [k, v] of attempts) if (v.until < Date.now()) attempts.delete(k);
-    }
-    let a = attempts.get(ip);
-    if (!a || a.until < Date.now()) {
-      a = { n: 0, until: Date.now() + 600000 };
-      attempts.set(ip, a);
-    }
-    if (++a.n > 8) {
+    if (!allowRequest('login:' + clientIp(req), 8, 600000)) {
       return NextResponse.json({ error: 'Aguarde antes de tentar novamente.' }, { status: 429 });
     }
     const body = await req.json();
-    const pin = String(body.password ?? body.pin ?? '');
-    if (!verifyStaffPassword(pin)) {
-      return NextResponse.json({ error: 'Senha inválida.' }, { status: 401 });
+    const password = String(body.password ?? body.pin ?? '');
+    const username = String(body.username ?? '');
+    const session = verifyStaffLogin(username, password);
+    if (!session) {
+      return NextResponse.json({ error: 'Utilizador ou senha inválidos.' }, { status: 401 });
     }
-    attempts.delete(ip);
-    const r = NextResponse.json({ authenticated: true });
-    r.cookies.set(STAFF_COOKIE_NAME, createStaffSession(), {
+    const r = NextResponse.json({ authenticated: true, role: session.role, name: session.name });
+    r.cookies.set(STAFF_COOKIE_NAME, createStaffSession(session.role, session.id), {
       httpOnly: true,
       sameSite: 'strict',
       secure: process.env.NODE_ENV === 'production',

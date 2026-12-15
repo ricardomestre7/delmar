@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { STORE_PROFILE } from './store-data';
@@ -14,11 +14,31 @@ interface ResetEntry {
   createdAt: string;
 }
 
+export type StaffRole = 'encarregado' | 'moderador' | 'suporte';
+
+export interface StaffModerator {
+  id: string;
+  name: string;
+  username: string;
+  passwordHash: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface StaffSession {
+  role: StaffRole;
+  id: string;
+  name: string;
+}
+
 interface StaffAuthStore {
   passwordHash?: string;
   sessionEpoch: number;
   resets: ResetEntry[];
+  moderators: StaffModerator[];
 }
+
+export const MAX_MODERATORS = 20;
 
 function getAuthFilePath(): string {
   const dataDir = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
@@ -33,9 +53,10 @@ function readAuthStore(): StaffAuthStore {
       passwordHash: typeof parsed.passwordHash === 'string' ? parsed.passwordHash : undefined,
       sessionEpoch: typeof parsed.sessionEpoch === 'number' ? parsed.sessionEpoch : 1,
       resets: Array.isArray(parsed.resets) ? parsed.resets : [],
+      moderators: Array.isArray(parsed.moderators) ? parsed.moderators : [],
     };
   } catch {
-    return { sessionEpoch: 1, resets: [] };
+    return { sessionEpoch: 1, resets: [], moderators: [] };
   }
 }
 
@@ -100,29 +121,133 @@ function getSigningSecret(store: StaffAuthStore): string {
 
 const signWith = (s: string, key: string) => createHmac('sha256', key).update(s).digest('hex');
 
-export function createStaffSession(): string {
+/**
+ * Sessão assinada. Formato: exp.rnd.epoch.role.uid.sig
+ * role = "o" (encarregado) ou "m" (moderador). Sessões antigas com 4 partes
+ * (exp.rnd.epoch.sig) continuam válidas como encarregado.
+ */
+export function createStaffSession(role: StaffRole = 'encarregado', uid = '-'): string {
   const store = readAuthStore();
   const key = getSigningSecret(store);
-  const body = `${Date.now() + 8 * 3600000}.${randomBytes(24).toString('hex')}.${store.sessionEpoch}`;
+  const r = role === 'moderador' ? 'm' : role === 'suporte' ? 's' : 'o';
+  const safeUid = /^[a-zA-Z0-9-]{1,64}$/.test(uid) ? uid : '-';
+  const body = `${Date.now() + 8 * 3600000}.${randomBytes(24).toString('hex')}.${store.sessionEpoch}.${r}.${safeUid}`;
   return `${body}.${signWith(body, key)}`;
 }
 
-export async function isStaffAuthenticated(): Promise<boolean> {
+export async function getStaffSession(): Promise<StaffSession | null> {
   try {
     const store = readAuthStore();
     const key = getSigningSecret(store);
-    if (!key) return false;
+    if (!key) return null;
     const v = (await cookies()).get(STAFF_COOKIE_NAME)?.value;
-    if (!v) return false;
+    if (!v) return null;
     const parts = v.split('.');
-    if (parts.length !== 4) return false;
-    const [expStr, rnd, epochStr, sig] = parts;
-    if (Number(expStr) < Date.now()) return false;
-    if (Number(epochStr) !== store.sessionEpoch) return false;
-    return sameSecret(sig, signWith(`${expStr}.${rnd}.${epochStr}`, key));
+    if (parts.length !== 4 && parts.length !== 6) return null;
+    const sig = parts[parts.length - 1];
+    const body = parts.slice(0, -1).join('.');
+    const [expStr, , epochStr] = parts;
+    if (Number(expStr) < Date.now()) return null;
+    if (Number(epochStr) !== store.sessionEpoch) return null;
+    if (!sameSecret(sig, signWith(body, key))) return null;
+    if (parts.length === 4 || parts[3] === 'o') return { role: 'encarregado', id: '-', name: 'Encarregado' };
+    if (parts[3] === 's') return getSupportPassword() ? { role: 'suporte', id: '-', name: 'Suporte técnico CylinderMargin' } : null;
+    if (parts[3] !== 'm') return null;
+    const mod = store.moderators.find((m) => m.id === parts[4]);
+    if (!mod || !mod.active) return null;
+    return { role: 'moderador', id: mod.id, name: mod.name };
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Qualquer membro da equipa com sessão válida (encarregado ou moderador ativo). */
+export async function isStaffAuthenticated(): Promise<boolean> {
+  return Boolean(await getStaffSession());
+}
+
+/** Sessão com um dos papéis indicados, ou null. */
+export async function staffWithRole(roles: StaffRole[]): Promise<StaffSession | null> {
+  const s = await getStaffSession();
+  return s && roles.includes(s.role) ? s : null;
+}
+
+/** Senha do suporte técnico CylinderMargin: definida só no Coolify (SUPPORT_PASSWORD, mínimo 16). */
+export function getSupportPassword(): string {
+  const v = process.env.SUPPORT_PASSWORD?.trim() || '';
+  return v.length >= 16 ? v : '';
+}
+
+/** Apenas o encarregado da loja. */
+export async function isOwnerAuthenticated(): Promise<boolean> {
+  return (await getStaffSession())?.role === 'encarregado';
+}
+
+const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
+export function normalizeUsername(v: unknown): string {
+  return String(v ?? '').trim().toLowerCase();
+}
+
+/** Login: utilizador vazio = encarregado; caso contrário, moderador ativo. */
+export function verifyStaffLogin(username: string, password: string): StaffSession | null {
+  const u = normalizeUsername(username);
+  if (u === 'suporte') {
+    const sp = getSupportPassword();
+    return sp && sameSecret(password, sp) ? { role: 'suporte', id: '-', name: 'Suporte técnico CylinderMargin' } : null;
+  }
+  if (!u || u === 'encarregado') {
+    return verifyStaffPassword(password) ? { role: 'encarregado', id: '-', name: 'Encarregado' } : null;
+  }
+  const store = readAuthStore();
+  const mod = store.moderators.find((m) => m.username === u);
+  if (!mod) {
+    verifyScrypt(password, `${'0'.repeat(32)}:${'0'.repeat(128)}`); // tempo de resposta uniforme
+    return null;
+  }
+  if (!mod.active || !verifyScrypt(password, mod.passwordHash)) return null;
+  return { role: 'moderador', id: mod.id, name: mod.name };
+}
+
+export function listModerators(): Array<Omit<StaffModerator, 'passwordHash'>> {
+  return readAuthStore().moderators.map(({ passwordHash: _ph, ...rest }) => rest);
+}
+
+export function createModerator(name: string, username: string, password: string): Omit<StaffModerator, 'passwordHash'> {
+  const cleanName = String(name || '').trim();
+  const u = normalizeUsername(username);
+  if (cleanName.length < 2 || cleanName.length > 80) throw new Error('Indique o nome da moderadora (2 a 80 caracteres).');
+  if (!USERNAME_RE.test(u) || u === 'encarregado' || u === 'suporte') throw new Error('Utilizador inválido: 3 a 40 letras minúsculas, números, ponto, hífen ou sublinhado.');
+  if (typeof password !== 'string' || password.length < 12 || password.length > 256) throw new Error('A senha da moderadora deve ter entre 12 e 256 caracteres.');
+  const store = readAuthStore();
+  if (store.moderators.length >= MAX_MODERATORS) throw new Error(`Limite de ${MAX_MODERATORS} moderadoras atingido.`);
+  if (store.moderators.some((m) => m.username === u)) throw new Error('Esse utilizador já existe.');
+  const mod: StaffModerator = { id: randomUUID(), name: cleanName, username: u, passwordHash: hashScrypt(password), active: true, createdAt: new Date().toISOString() };
+  store.moderators.push(mod);
+  writeAuthStore(store);
+  const { passwordHash: _ph, ...rest } = mod;
+  return rest;
+}
+
+export function updateModerator(id: string, changes: { active?: boolean; password?: string }): boolean {
+  const store = readAuthStore();
+  const mod = store.moderators.find((m) => m.id === id);
+  if (!mod) return false;
+  if (typeof changes.active === 'boolean') mod.active = changes.active;
+  if (changes.password !== undefined) {
+    if (typeof changes.password !== 'string' || changes.password.length < 12 || changes.password.length > 256) throw new Error('A senha da moderadora deve ter entre 12 e 256 caracteres.');
+    mod.passwordHash = hashScrypt(changes.password);
+  }
+  writeAuthStore(store);
+  return true;
+}
+
+export function removeModerator(id: string): boolean {
+  const store = readAuthStore();
+  const before = store.moderators.length;
+  store.moderators = store.moderators.filter((m) => m.id !== id);
+  if (store.moderators.length === before) return false;
+  writeAuthStore(store);
+  return true;
 }
 
 export function createStaffRecoveryLink(baseOrigin: string, ttlMinutes = 30) {

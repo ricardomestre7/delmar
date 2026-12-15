@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import {
   INTERNAL_CHANNELS,
   InternalChannel,
@@ -9,7 +10,7 @@ import {
 export type { InternalChannel, InternalMessage };
 export { INTERNAL_CHANNELS };
 
-const CHAT_FILE = path.join(process.cwd(), 'data', 'internal-chat.json');
+const CHAT_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), 'data'), 'internal-chat.json');
 
 let memoryMessages: InternalMessage[] = [
   {
@@ -71,7 +72,7 @@ export async function postInternalMessage(input: {
   if (!text) throw new Error('Escreva uma mensagem.');
 
   const msg: InternalMessage = {
-    id: `${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    id: randomUUID(),
     channel: input.channel,
     senderName,
     senderRole,

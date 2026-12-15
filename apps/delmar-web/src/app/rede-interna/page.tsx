@@ -17,6 +17,7 @@ export default function RedeInternaPage() {
   const [channel, setChannel] = useState<InternalChannel>('geral-loja');
   const [messages, setMessages] = useState<InternalMessage[]>([]);
   const [senderName, setSenderName] = useState('');
+  const [userInput, setUserInput] = useState('');
   const [senderRole, setSenderRole] = useState('Balcão / Caixa');
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -32,7 +33,7 @@ export default function RedeInternaPage() {
     }
     fetch('/api/internal/auth', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => setAuthenticated(Boolean(d.authenticated)))
+      .then((d) => { const ok = Boolean(d.authenticated) && d.role !== 'suporte'; setAuthenticated(ok); if (ok) setSenderName(d.name || ''); })
       .catch(() => setAuthenticated(false));
   }, []);
 
@@ -62,14 +63,17 @@ export default function RedeInternaPage() {
     const res = await fetch('/api/internal/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin }),
+      body: JSON.stringify({ username: userInput, password: pin }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setAuthError(data.error || 'Senha inválida.');
       return;
     }
+    const data = await res.json().catch(() => ({}));
+    if (data.role === 'suporte') { setAuthError('O suporte técnico não tem acesso ao chat da equipa.'); await fetch('/api/internal/auth', { method: 'DELETE' }); return; }
     setPin('');
+    setSenderName(data.name || '');
     setAuthenticated(true);
   }
 
@@ -134,14 +138,23 @@ export default function RedeInternaPage() {
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-amh-cream">
-                Senha da Loja
+                Utilizador e senha
               </label>
+              <input
+                type="text"
+                autoCapitalize="none"
+                autoComplete="username"
+                value={userInput}
+                onChange={(e) => setUserInput(e.target.value)}
+                placeholder="Utilizador (encarregado: deixar vazio)"
+                className="mb-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder-stone-400 outline-none focus:border-amh-red"
+              />
               <input
                 type="password"
                 required
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="Introduza a senha própria da loja"
+                placeholder="Senha"
                 className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder-stone-400 outline-none focus:border-amh-red"
               />
             </div>
@@ -266,14 +279,9 @@ export default function RedeInternaPage() {
 
             <form onSubmit={handleSend} className="border-t border-white/10 p-4">
               <div className="mb-2.5 grid gap-2 sm:grid-cols-2">
-                <input
-                  type="text"
-                  required
-                  value={senderName}
-                  onChange={(e) => setSenderName(e.target.value)}
-                  placeholder="O seu nome (ex.: João)"
-                  className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs text-white placeholder-stone-400 outline-none focus:border-amh-red"
-                />
+                <p className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white">
+                  A escrever como: {senderName || '—'}
+                </p>
                 <select
                   value={senderRole}
                   onChange={(e) => setSenderRole(e.target.value)}
@@ -283,7 +291,6 @@ export default function RedeInternaPage() {
                   <option>Padaria / Frescos</option>
                   <option>Talho / Charcutaria</option>
                   <option>Armazém / Reposição</option>
-                  <option>Gerência</option>
                 </select>
               </div>
               <div className="flex gap-2">

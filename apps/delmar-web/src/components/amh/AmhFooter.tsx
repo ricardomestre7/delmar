@@ -112,6 +112,10 @@ export function AmhFooter() {
           </p>
           <p>Da nossa casa para a sua · Tecnologia CylinderMargin</p>
         </div>
+        <p className="mx-auto max-w-7xl px-4 pb-5 text-center text-[11px] leading-relaxed text-stone-500 sm:px-6 lg:px-8">
+          Nos pagamentos digitais, a tecnologia financeira é exclusivamente da Stripe. A CylinderMargin não presta
+          serviços financeiros e não interfere na relação entre a Stripe e os utilizadores da plataforma.
+        </p>
       </div>
     </footer>
   );

@@ -1,10 +1,10 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {isStaffAuthenticated} from '@/lib/internal-auth';
+import {staffWithRole} from '@/lib/internal-auth';
 import {configuredRetailConnector} from '@/lib/retail-http';
 import {stageRetailPage} from '@/lib/retail-connect';
 export async function GET(req:NextRequest){
  const headers={'Cache-Control':'private, no-store'};
- if(!(await isStaffAuthenticated()))return NextResponse.json({error:'Acesso reservado.'},{status:401,headers});
+ if(!(await staffWithRole(['encarregado','suporte'])))return NextResponse.json({error:'Acesso reservado.'},{status:401,headers});
  const cursor=req.nextUrl.searchParams.get('cursor')||undefined;
  if(cursor&&cursor.length>1024)return NextResponse.json({error:'Cursor inválido.'},{status:400,headers});
  try{return NextResponse.json(await stageRetailPage(configuredRetailConnector(),cursor),{headers});}

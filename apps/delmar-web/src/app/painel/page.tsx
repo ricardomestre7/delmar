@@ -8,12 +8,20 @@ import ReferenceLibraryPanel from '@/components/ReferenceLibraryPanel';
 import AmanhecerImportPanel from '@/components/AmanhecerImportPanel';
 import CatalogImagePanel from '@/components/CatalogImagePanel';
 import BusinessDashboard from '@/components/BusinessDashboard';
+import EquipaPanel from '@/components/EquipaPanel';
+import QrCodePanel from '@/components/QrCodePanel';
+import PromoPushPanel from '@/components/PromoPushPanel';
+import NewOrdersAlert from '@/components/NewOrdersAlert';
+import StaffNoticesPanel from '@/components/StaffNoticesPanel';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Globe, Lock, LogOut, MessageSquareLock, RefreshCw, Upload } from 'lucide-react';
 import { parseCatalogXml } from '@/lib/catalog-xml';
 import { formatEur } from '@/lib/catalog-data';
 import type { OrderStatus, StoreOrder } from '@/lib/orders-store';
+
+type Role = 'encarregado' | 'moderador' | 'suporte';
+const ROLE_LABEL: Record<Role, string> = { encarregado: 'Encarregado', moderador: 'Moderadora', suporte: 'Suporte técnico CylinderMargin' };
 
 const STATUS_OPTIONS: Array<{ value: OrderStatus; label: string; color: string }> = [
   { value: 'pendente', label: 'Pendente', color: 'bg-amber-100 text-amber-900' },
@@ -26,6 +34,9 @@ export default function PainelLojaPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [userInput, setUserInput] = useState('');
+  const [role, setRole] = useState<Role | null>(null);
+  const [staffName, setStaffName] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -102,9 +113,13 @@ export default function PainelLojaPage() {
         if (!active) return;
         const ok = d.authenticated === true;
         setAuthenticated(ok);
+        setRole(ok ? d.role : null);
+        setStaffName(ok ? d.name || '' : '');
         setAuthChecked(true);
-        if (ok) {
+        if (ok && d.role !== 'suporte') {
           loadOrders();
+        } else {
+          setLoading(false);
         }
       })
       .catch(() => {
@@ -203,7 +218,7 @@ export default function PainelLojaPage() {
       const res = await fetch('/api/internal/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pinInput }),
+        body: JSON.stringify({ username: userInput, password: pinInput }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -211,8 +226,11 @@ export default function PainelLojaPage() {
         return;
       }
       setAuthenticated(true);
+      setRole(data.role);
+      setStaffName(data.name || '');
       setPinInput('');
-      await loadOrders();
+      if (data.role !== 'suporte') await loadOrders();
+      else setLoading(false);
     } catch {
       setAuthError('Falha ao validar senha.');
     } finally {
@@ -223,6 +241,7 @@ export default function PainelLojaPage() {
   async function handleLogout() {
     await fetch('/api/internal/auth', { method: 'DELETE' });
     setAuthenticated(false);
+    setRole(null);
   }
 
   async function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -385,7 +404,7 @@ export default function PainelLojaPage() {
             Admin Central — Casa Del Mar
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-stone-600">
-            Resultados, encomendas e gestão do Sr. Pedro (Loja 3206).
+            Gestão interna da Loja 3206 — encarregado e equipa.
           </p>
 
           {authNotice && (
@@ -394,16 +413,24 @@ export default function PainelLojaPage() {
             </p>
           )}
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-2">
+            <input
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              value={userInput}
+              onChange={(e) => setUserInput(e.target.value)}
+              placeholder="Utilizador (encarregado: deixar vazio)"
+              className="w-full rounded-2xl border border-stone-200 bg-white px-4 py-3.5 text-center text-sm font-semibold text-stone-900 placeholder:font-normal placeholder:text-stone-400 focus:border-amh-red focus:outline-none focus:ring-2 focus:ring-amh-red/15"
+            />
             <input
               type="password"
               autoComplete="current-password"
               required
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Senha de acesso da loja"
+              placeholder="Senha"
               className="w-full rounded-2xl border border-stone-200 bg-white px-4 py-3.5 text-center text-sm font-semibold text-stone-900 placeholder:font-normal placeholder:text-stone-400 focus:border-amh-red focus:outline-none focus:ring-2 focus:ring-amh-red/15"
-              autoFocus
             />
           </div>
 
@@ -467,16 +494,17 @@ export default function PainelLojaPage() {
             <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
               Operação Interna · Loja 3206
             </span>
-            <h1 className="amh-h1 mt-1 text-amh-navy">Resultados & Encomendas</h1>
+            <h1 className="amh-h1 mt-1 text-amh-navy">{role === 'suporte' ? 'Ajustes técnicos' : 'Resultados & Encomendas'}</h1>
+            {role && <p className="mt-1 text-xs font-bold text-amh-slate">Sessão: {staffName && staffName !== ROLE_LABEL[role] ? `${staffName} · ${ROLE_LABEL[role]}` : ROLE_LABEL[role]}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link
+            {role !== 'suporte' && <Link
               href="/rede-interna"
               className="inline-flex items-center gap-2 rounded-full bg-amh-red px-5 py-2.5 text-sm font-bold text-white hover:bg-amh-red-deep"
             >
               <MessageSquareLock className="h-4 w-4" />
               Chat Interno (Equipa)
-            </Link>
+            </Link>}
             <button
               type="button"
               onClick={loadOrders}
@@ -496,8 +524,10 @@ export default function PainelLojaPage() {
           </div>
         </div>
 
-        <div className="mt-4 text-right"><button className="text-sm font-bold text-amh-red" onClick={async()=>{await fetch('/api/internal/auth',{method:'DELETE'});setAuthenticated(false);setOrders([])}}>Terminar sessão</button></div>
+        {role !== 'suporte' && <NewOrdersAlert onNew={loadOrders} />}
+        {(role === 'encarregado' || role === 'moderador') && <StaffNoticesPanel role={role} />}
 
+        {role === 'encarregado' && (
         <div className="mt-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -542,10 +572,15 @@ export default function PainelLojaPage() {
           )}
         </div>
 
-        <BusinessDashboard name="Delmar · Sr. Pedro" />
-        <CommunityAdmin />
-        <RetailConnectPanel />
-        <MarketplacePanel />
+        )}
+
+        {role === 'encarregado' && <BusinessDashboard name="Delmar · Encarregado" />}
+        {role === 'encarregado' && <EquipaPanel />}
+        <PromoPushPanel canSend={role === 'encarregado' || role === 'moderador'} />
+        <QrCodePanel />
+        {role !== 'suporte' && <CommunityAdmin />}
+        {role !== 'moderador' && <RetailConnectPanel />}
+        {role === 'encarregado' && <MarketplacePanel />}
         <ReferenceLibraryPanel />
         <AmanhecerImportPanel />
         <CatalogImagePanel />
@@ -641,7 +676,7 @@ export default function PainelLojaPage() {
           </div>
         </div>
 
-        {orders.length === 0 ? (
+        {role === 'suporte' ? null : orders.length === 0 ? (
           <div className="mt-8 rounded-3xl border border-stone-200 bg-white p-10 text-center">
             <p className="font-bold text-amh-navy">Ainda não existem encomendas registadas.</p>
             <p className="mt-1 text-sm text-amh-slate">

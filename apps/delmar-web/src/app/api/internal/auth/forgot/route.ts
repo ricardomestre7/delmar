@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { clientIp } from '@/lib/client-ip';
 import { requestAutonomousPasswordRecovery } from '@/lib/internal-auth';
 
 const attempts = new Map<string, { n: number; until: number }>();
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (origin && origin !== expectedOrigin) {
       return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
     }
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'local';
+    const ip = clientIp(req);
     if (!checkRateLimit(ip)) {
       return NextResponse.json({ error: 'Demasiados pedidos. Aguarde alguns minutos.' }, { status: 429 });
     }

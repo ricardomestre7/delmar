@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { clientIp } from '@/lib/client-ip';
 import {
   confirmStaffPasswordReset,
   createStaffRecoveryLink,
-  isStaffAuthenticated,
+  isOwnerAuthenticated,
   sameSecret,
   STAFF_COOKIE_NAME,
   validateStaffRecoveryToken,
@@ -30,7 +31,7 @@ function getExpectedOrigin(req: NextRequest): string {
 }
 
 export async function GET(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'local';
+  const ip = clientIp(req);
   if (!checkRateLimit(`val:${ip}`, 20)) {
     return NextResponse.json({ error: 'Demasiadas tentativas. Tente mais tarde.' }, { status: 429 });
   }
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'local';
+  const ip = clientIp(req);
   if (!checkRateLimit(`gen:${ip}`, 10)) {
     return NextResponse.json({ error: 'Demasiadas tentativas. Tente mais tarde.' }, { status: 429 });
   }
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
   const recoverySecret = (process.env.ADMIN_RECOVERY_SECRET || '').trim();
   const hdrSecret = req.headers.get('x-recovery-secret') || '';
   const bySecret = recoverySecret.length >= 32 && hdrSecret.length > 0 && sameSecret(hdrSecret, recoverySecret);
-  const bySession = await isStaffAuthenticated();
+  const bySession = await isOwnerAuthenticated();
 
   if (!bySecret && !bySession) {
     return NextResponse.json({ error: 'Acesso administrativo obrigatório.' }, { status: 401 });
@@ -75,7 +76,7 @@ export async function PUT(req: NextRequest) {
     if (origin && origin !== expectedOrigin) {
       return NextResponse.json({ error: 'Origem inválida.' }, { status: 403 });
     }
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'local';
+    const ip = clientIp(req);
     if (!checkRateLimit(`conf:${ip}`, 10)) {
       return NextResponse.json({ error: 'Demasiadas tentativas. Tente mais tarde.' }, { status: 429 });
     }

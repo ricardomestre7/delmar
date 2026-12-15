@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { isStaffAuthenticated } from '@/lib/internal-auth';
 
 const AMANHECER_FOLHETOS_VIEW =
   'https://www.amanhecer.pt/webruntime/view/e5f6293f4ef2f3eef4e8e668bceaf0b1/prod/en-US/folhetos_view';
 
 export async function GET() {
+  if (!(await isStaffAuthenticated())) {
+    return NextResponse.json({ ok: false, error: 'Autenticação necessária.' }, { status: 401 });
+  }
   try {
     const res = await fetch(AMANHECER_FOLHETOS_VIEW, {
       headers: { 'User-Agent': 'CasaDelMar-Sync/1.0' },

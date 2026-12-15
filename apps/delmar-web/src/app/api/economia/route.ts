@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isStaffAuthenticated } from '@/lib/internal-auth';
+import { isOwnerAuthenticated } from '@/lib/internal-auth';
 import { readEconomicDays, saveEconomicDay } from '@/lib/economy';
 import { listOrders } from '@/lib/orders-store';
 
@@ -55,7 +55,7 @@ async function fetchEuropeIndices() {
 }
 
 export async function GET() {
-  if (!(await isStaffAuthenticated())) {
+  if (!(await isOwnerAuthenticated())) {
     return NextResponse.json({ error: 'Autenticação necessária.' }, { status: 401 });
   }
   const [days, orders, europeIndices] = await Promise.all([
@@ -81,7 +81,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await isStaffAuthenticated())) {
+  if (!(await isOwnerAuthenticated())) {
     return NextResponse.json({ error: 'Autenticação necessária.' }, { status: 401 });
   }
   try {

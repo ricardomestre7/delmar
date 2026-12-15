@@ -24,6 +24,7 @@ export default function EncomendarPage() {
   const [pickupWindow, setPickupWindow] = useState('Hoje — Próxima hora disponível');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [notes, setNotes] = useState('');
+  const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<StoreOrder | null>(null);
@@ -48,6 +49,7 @@ export default function EncomendarPage() {
           pickupWindow,
           deliveryAddress: fulfillment === 'entrega_furadouro' ? deliveryAddress : undefined,
           notes,
+          consent,
           items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
         }),
       });
@@ -277,6 +279,23 @@ export default function EncomendarPage() {
                   </div>
                 </div>
 
+                <label className="flex items-start gap-2.5 text-sm text-amh-slate">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-amh-red"
+                  />
+                  <span>
+                    Li a{' '}
+                    <Link href="/politica-privacidade" className="font-bold text-amh-red underline">
+                      Política de Privacidade
+                    </Link>{' '}
+                    e autorizo a loja a usar o meu nome e telefone apenas para tratar esta encomenda.
+                  </span>
+                </label>
+
                 {error && (
                   <p className="rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-amh-red">
                     {error}
@@ -285,7 +304,7 @@ export default function EncomendarPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !consent}
                   className="w-full rounded-full bg-amh-red px-6 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-amh-red-deep disabled:opacity-60"
                 >
                   {submitting ? 'A enviar reserva...' : 'Confirmar Encomenda na Loja'}

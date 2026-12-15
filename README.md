@@ -55,3 +55,42 @@ Veja [análise da referência](docs/engenharia-reversa.md).
 ## Infraestrutura CylinderMargin preservada
 
 Os diretórios `templates/`, `modules/` e `scripts/` existentes no repositório são preservados sem alteração. A documentação inicial encontra-se também em [infraestrutura original](docs/infraestrutura-original.md). O sistema Delmar utiliza o Dockerfile da raiz, sem ativar motores ou serviços alheios ao comércio da loja.
+
+---
+
+## Registo de engenharia — Claude (revisão cruzada e implementação)
+
+**15 dez 2026 · ramo `claude/papeis-qr-notificacoes` · app `apps/delmar-web` (Next.js, a publicada no Coolify)**
+
+Esta engenharia é o **protótipo-modelo da CylinderMargin para todas as outras verticais e setores** (MINHA REDE CORE): papéis da equipa, app instalável, QR Code, promoções por notificação, avisos internos e avisadores de pedidos nascem aqui e replicam-se nos restantes estabelecimentos.
+
+### Diagnóstico (antes)
+- Encomendas públicas sem limites: aceitava pedidos ilimitados, nomes de 200 000 caracteres, telefone e modalidade inválidos, produtos esgotados e sem consentimento RGPD.
+- Códigos de encomenda `DM-` + 4 algarismos (9 000 combinações, colisões a partir de ~100 encomendas).
+- Limite de tentativas de login contornável (usava o 1.º IP de `X-Forwarded-For`, escrito pelo cliente).
+- `/api/sync/amanhecer` pública. Uma única senha para toda a equipa. Sem app instalável, QR Code, notificações nem nota Stripe.
+- Chat interno: qualquer pessoa da equipa podia escrever com o nome de outra.
+
+### Implementado e testado
+| Área | O que ficou |
+| --- | --- |
+| Papéis | **Encarregado** (senha atual, acesso total) · **Moderadoras** (criadas pelo encarregado, utilizador + senha próprios; encomendas, catálogo, promoções, chat; sem resultados económicos nem gestão da equipa) · **Suporte técnico CylinderMargin** (`SUPPORT_PASSWORD` no Coolify; catálogo, licença, fornecedor; sem resultados, encomendas, chat nem avisos; visível no painel do encarregado) |
+| Avisos internos | Encarregado envia aviso a uma funcionária ou a toda a equipa, normal ou urgente; cada uma confirma «Li»; o encarregado vê quem leu |
+| Pedidos | Aviso em grande no painel com sinal sonoro; avisadores ESP32 por Wi-Fi via `GET /api/avisos?setor=…` (`AVISOS_TOKEN`) |
+| Clientes | App instalável (manifest, ícones, service worker), QR Code imprimível no painel, promoções por Web Push (open source, sem custos) |
+| Encomendas | Validação completa, consentimento RGPD, stock e preço verificados, 5 encomendas/10 min por IP real, origem verificada, máx. 64 KB, códigos `DM-XXXXXXXX` |
+| Rodapé | Nota Stripe (regra CylinderMargin) |
+
+Sessões antigas do encarregado continuam válidas (formato de 4 partes). A senha do encarregado não foi alterada.
+
+### Testes
+- Build Next.js: sem erros. Consola do browser sem erros (telemóvel 390 px).
+- 84/84 testes de papéis, rotas, encomendas, avisadores e promoções; 19/19 de comunicação interna.
+
+### Variáveis novas no Coolify
+`SUPPORT_PASSWORD` (≥16) · `AVISOS_TOKEN` (≥24) · opcional `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (se ausentes, são geradas e guardadas em `/app/data/vapid.json`) · `PUBLIC_ORIGIN` com o domínio exato.
+
+### Estado
+Implementado · Testado. **Não homologado**: falta o deploy, o teste do sr. Pedro em produção e a decisão de merge do Ricardo.
+
+*Engenharia técnica: Claude (Anthropic) · revisão cruzada CylinderMargin*
