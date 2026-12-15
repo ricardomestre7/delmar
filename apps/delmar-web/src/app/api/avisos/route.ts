@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sameSecret } from '@/lib/internal-auth';
+import { listModerators, sameSecret } from '@/lib/internal-auth';
+import { markRead, noticesFor } from '@/lib/staff-notices';
 import { listOrders } from '@/lib/orders-store';
 import { getCatalogProducts } from '@/lib/catalog-store';
 
 /**
  * Avisadores de pedidos (pequenos ecrãs ESP32 ligados ao Wi-Fi da loja).
- * Cada aparelho pergunta de 15 em 15 segundos: GET /api/avisos?setor=padaria
+ * Cada aparelho pergunta de 15 em 15 segundos:
+ *   - avisador de setor:        GET /api/avisos?setor=padaria
+ *   - avisador da funcionária:  GET /api/avisos?funcionaria=paula  (utilizador da moderadora)
+ *     acende quando o encarregado lhe envia um aviso (vermelho se urgente, amarelo se normal)
+ *     e também mostra os pedidos novos da loja (verde).
  * com o cabeçalho  Authorization: Bearer <AVISOS_TOKEN>  (definido no Coolify).
  * Resposta curta, sem nomes nem telefones de clientes.
  */
@@ -24,6 +29,29 @@ export async function GET(req: NextRequest) {
   if (token.length < 24 || !sent || !sameSecret(sent, token)) {
     return NextResponse.json({ error: 'Avisador não autorizado.' }, { status: 401 });
   }
+  const user = (req.nextUrl.searchParams.get('funcionaria') || '').trim().toLowerCase();
+  if (user) {
+    const mod = listModerators().find((m) => m.username === user && m.active);
+    if (!mod) return NextResponse.json({ error: 'Funcionária desconhecida ou suspensa.' }, { status: 404 });
+    const porLer = noticesFor({ role: 'moderador', id: mod.id }).filter((n) => !n.readBy.some((r) => r.id === mod.id));
+    const pedidos = (await listOrders()).filter((o) => o.status === 'pendente').length;
+    const urgente = porLer.some((n) => n.urgent);
+    const ultimo = porLer[0];
+    return NextResponse.json(
+      {
+        funcionaria: mod.name,
+        avisos: porLer.length,
+        urgente,
+        pedidos,
+        luz: porLer.length ? (urgente ? 'vermelha' : 'amarela') : pedidos ? 'verde' : 'apagada',
+        texto: ultimo
+          ? `${urgente ? 'URGENTE: ' : 'Aviso: '}${ultimo.text}`.slice(0, 80)
+          : pedidos ? `${pedidos} pedido${pedidos > 1 ? 's' : ''} novo${pedidos > 1 ? 's' : ''}` : 'Sem avisos',
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   const key = (req.nextUrl.searchParams.get('setor') || 'todos').toLowerCase();
   const setor = SETORES[key];
   if (!setor) return NextResponse.json({ error: 'Setor desconhecido.', setores: Object.keys(SETORES) }, { status: 400 });
@@ -45,4 +73,22 @@ export async function GET(req: NextRequest) {
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );
+}
+
+/**
+ * Botão físico do avisador da funcionária: confirma «Li» em todos os avisos dela.
+ * POST /api/avisos?funcionaria=paula  (mesmo cabeçalho Authorization)
+ */
+export async function POST(req: NextRequest) {
+  const token = (process.env.AVISOS_TOKEN || '').trim();
+  const sent = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (token.length < 24 || !sent || !sameSecret(sent, token)) {
+    return NextResponse.json({ error: 'Avisador não autorizado.' }, { status: 401 });
+  }
+  const user = (req.nextUrl.searchParams.get('funcionaria') || '').trim().toLowerCase();
+  const mod = listModerators().find((m) => m.username === user && m.active);
+  if (!mod) return NextResponse.json({ error: 'Funcionária desconhecida ou suspensa.' }, { status: 404 });
+  const porLer = noticesFor({ role: 'moderador', id: mod.id }).filter((n) => !n.readBy.some((r) => r.id === mod.id));
+  porLer.forEach((n) => markRead(n.id, { id: mod.id, name: mod.name }));
+  return NextResponse.json({ ok: true, confirmados: porLer.length, luz: 'apagada' }, { headers: { 'Cache-Control': 'no-store' } });
 }

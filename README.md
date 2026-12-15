@@ -77,6 +77,7 @@ Esta engenharia é o **protótipo-modelo da CylinderMargin para todas as outras 
 | Papéis | **Encarregado** (senha atual, acesso total) · **Moderadoras** (criadas pelo encarregado, utilizador + senha próprios; encomendas, catálogo, promoções, chat; sem resultados económicos nem gestão da equipa) · **Suporte técnico CylinderMargin** (`SUPPORT_PASSWORD` no Coolify; catálogo, licença, fornecedor; sem resultados, encomendas, chat nem avisos; visível no painel do encarregado) |
 | Avisos internos | Encarregado envia aviso a uma funcionária ou a toda a equipa, normal ou urgente; cada uma confirma «Li»; o encarregado vê quem leu |
 | Pedidos | Aviso em grande no painel com sinal sonoro; avisadores ESP32 por Wi-Fi via `GET /api/avisos?setor=…` (`AVISOS_TOKEN`) |
+| Avisador de cada funcionária | `GET /api/avisos?funcionaria=<utilizador>`: o encarregado dispara pelo painel (aviso a ela ou a todas) → luz amarela (normal) ou vermelha (urgente) com o texto; verde para pedidos novos. Botão físico `POST /api/avisos?funcionaria=…` confirma «Li» e apaga a luz. Funcionária suspensa = avisador desligado |
 | Clientes | App instalável (manifest, ícones, service worker), QR Code imprimível no painel, promoções por Web Push (open source, sem custos) |
 | Encomendas | Validação completa, consentimento RGPD, stock e preço verificados, 5 encomendas/10 min por IP real, origem verificada, máx. 64 KB, códigos `DM-XXXXXXXX` |
 | Centro de comando | Dashboard do encarregado com dados ao vivo (atualiza a cada 15 s): encomendas e valor do dia, fila por tratar, encomendas por hora, últimos 7 dias, produtos mais pedidos, avisos por ler por funcionária, catálogo, avisadores e suporte; ações rápidas. Só o encarregado (`/api/dashboard`) |
@@ -86,7 +87,7 @@ Sessões antigas do encarregado continuam válidas (formato de 4 partes). A senh
 
 ### Testes
 - Build Next.js: sem erros. Consola do browser sem erros (telemóvel 390 px).
-- 84/84 testes de papéis, rotas, encomendas, avisadores e promoções; 19/19 de comunicação interna; dashboard verificado em telemóvel e computador com dados de teste (moderadoras e visitantes recebem 403).
+- 84/84 testes de papéis, rotas, encomendas, avisadores e promoções; 19/19 de comunicação interna; 14/14 dos avisadores por funcionária (disparo, cores, botão, suspensão); dashboard verificado em telemóvel e computador com dados de teste (moderadoras e visitantes recebem 403).
 - Os números do dashboard vêm do sistema (encomendas online, app, equipa). As vendas da caixa (POS) não estão ligadas: entram pelo fecho diário manual.
 
 ### Variáveis novas no Coolify
