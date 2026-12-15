@@ -175,3 +175,21 @@ export function approveCatalogImage(sku:string, candidate:{ean:string;imageUrl:s
  });
  pendingImport=next.catch(()=>undefined);return next;
 }
+
+/** Fotografia própria da loja para um produto (ou remoção, com url = null). */
+export function setCatalogImage(sku: string, url: string | null): Promise<CatalogProduct> {
+  const next = pendingImport.then(async () => {
+    let raw: unknown;
+    try { raw = JSON.parse(await fs.readFile(CATALOG_FILE, 'utf8')); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; raw = await getCatalogProducts(); }
+    if (!Array.isArray(raw) || !raw.length) throw Error('Catálogo indisponível.');
+    const products = [...(raw as CatalogProduct[])];
+    const idx = products.findIndex((p) => p.sku === sku);
+    if (idx < 0) throw Error('Produto não encontrado.');
+    const { imageUrl: _old, imageSource: _src, ...rest } = products[idx] as CatalogProduct & { imageSource?: string };
+    products[idx] = (url ? { ...rest, imageUrl: url, imageSource: 'Fotografia da loja' } : rest) as CatalogProduct;
+    await saveCatalogProducts(products);
+    return products[idx];
+  });
+  pendingImport = next.catch(() => undefined);
+  return next;
+}

@@ -14,6 +14,7 @@ import PromoPushPanel from '@/components/PromoPushPanel';
 import NewOrdersAlert from '@/components/NewOrdersAlert';
 import StaffNoticesPanel from '@/components/StaffNoticesPanel';
 import CommandCenter from '@/components/CommandCenter';
+import ProductPhotosPanel from '@/components/ProductPhotosPanel';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Globe, Lock, LogOut, MessageSquareLock, RefreshCw, Upload } from 'lucide-react';
@@ -579,6 +580,7 @@ export default function PainelLojaPage() {
         {role === 'encarregado' && <BusinessDashboard name="Delmar · Encarregado" />}
         {role === 'encarregado' && <div id="sec-equipa" className="scroll-mt-4"><EquipaPanel /></div>}
         <div id="sec-promocoes" className="scroll-mt-4"><PromoPushPanel canSend={role === 'encarregado' || role === 'moderador'} /></div>
+        <div id="sec-fotos" className="scroll-mt-4"><ProductPhotosPanel /></div>
         <div id="sec-qr" className="scroll-mt-4"><QrCodePanel /></div>
         {role !== 'suporte' && <CommunityAdmin />}
         {role !== 'moderador' && <RetailConnectPanel />}

@@ -141,7 +141,12 @@ export function CatalogClient({
               className="flex flex-col justify-between rounded-3xl border border-stone-200 bg-white p-5 shadow-sm transition hover:border-amh-red/40 hover:shadow-md"
             >
               <div>
-                {product.imageUrl && <img src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" className="mb-4 h-48 w-full object-contain" onError={e=>{e.currentTarget.style.display="none"}}/>}
+                <div className="relative mb-4 flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl bg-amh-cream/60">
+                  {product.imageUrl
+                    ? <img src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain" onError={e=>{e.currentTarget.style.display="none"}}/>
+                    : <span className="px-4 text-center text-sm font-bold uppercase tracking-wider text-amh-red/70">{product.category}</span>}
+                  {product.isFlyerOffer && <span className="absolute left-3 top-3 rounded-full bg-amh-red px-3 py-1 text-[11px] font-extrabold uppercase text-white shadow">Promoção</span>}
+                </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
                     {product.category}

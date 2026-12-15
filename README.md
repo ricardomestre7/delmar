@@ -81,14 +81,18 @@ Esta engenharia é o **protótipo-modelo da CylinderMargin para todas as outras 
 | Clientes | App instalável (manifest, ícones, service worker), QR Code imprimível no painel, promoções por Web Push (open source, sem custos) |
 | Encomendas | Validação completa, consentimento RGPD, stock e preço verificados, 5 encomendas/10 min por IP real, origem verificada, máx. 64 KB, códigos `DM-XXXXXXXX` |
 | Centro de comando | Dashboard do encarregado com dados ao vivo (atualiza a cada 15 s): encomendas e valor do dia, fila por tratar, encomendas por hora, últimos 7 dias, produtos mais pedidos, avisos por ler por funcionária, catálogo, avisadores e suporte; ações rápidas. Só o encarregado (`/api/dashboard`) |
+| Fotografias na montra | Equipa (encarregado, moderadoras, suporte) tira a foto do produto com o telemóvel no painel → reduzida a 1200 px → guardada em `/app/data/media` → aparece logo na montra pública (`/media/<uuid>.jpg`). Selo «Promoção» nos produtos em folheto; produtos sem foto mostram a categoria. PNG/JPEG/WebP verificados pelo conteúdo, máx. 4 MB |
 | Rodapé | Nota Stripe (regra CylinderMargin) |
 
 Sessões antigas do encarregado continuam válidas (formato de 4 partes). A senha do encarregado não foi alterada.
 
 ### Testes
 - Build Next.js: sem erros. Consola do browser sem erros (telemóvel 390 px).
-- 84/84 testes de papéis, rotas, encomendas, avisadores e promoções; 19/19 de comunicação interna; 14/14 dos avisadores por funcionária (disparo, cores, botão, suspensão); dashboard verificado em telemóvel e computador com dados de teste (moderadoras e visitantes recebem 403).
+- 84/84 testes de papéis, rotas, encomendas, avisadores e promoções; 19/19 de comunicação interna; 14/14 dos avisadores por funcionária (disparo, cores, botão, suspensão); 11/11 das fotografias (envio, montra, permissões, ficheiros inválidos, caminho malicioso); dashboard verificado em telemóvel e computador com dados de teste (moderadoras e visitantes recebem 403).
 - Os números do dashboard vêm do sistema (encomendas online, app, equipa). As vendas da caixa (POS) não estão ligadas: entram pelo fecho diário manual.
+
+### Cópias de segurança
+Incluir a pasta `/app/data/media` (fotografias) nas cópias do volume.
 
 ### Variáveis novas no Coolify
 `SUPPORT_PASSWORD` (≥16) · `AVISOS_TOKEN` (≥24) · opcional `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (se ausentes, são geradas e guardadas em `/app/data/vapid.json`) · `PUBLIC_ORIGIN` com o domínio exato.
