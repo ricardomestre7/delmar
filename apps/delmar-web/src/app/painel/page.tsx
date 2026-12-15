@@ -13,6 +13,7 @@ import QrCodePanel from '@/components/QrCodePanel';
 import PromoPushPanel from '@/components/PromoPushPanel';
 import NewOrdersAlert from '@/components/NewOrdersAlert';
 import StaffNoticesPanel from '@/components/StaffNoticesPanel';
+import CommandCenter from '@/components/CommandCenter';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Globe, Lock, LogOut, MessageSquareLock, RefreshCw, Upload } from 'lucide-react';
@@ -524,8 +525,9 @@ export default function PainelLojaPage() {
           </div>
         </div>
 
+        {role === 'encarregado' && <CommandCenter />}
         {role !== 'suporte' && <NewOrdersAlert onNew={loadOrders} />}
-        {(role === 'encarregado' || role === 'moderador') && <StaffNoticesPanel role={role} />}
+        {(role === 'encarregado' || role === 'moderador') && <div id="sec-avisos" className="scroll-mt-4"><StaffNoticesPanel role={role} /></div>}
 
         {role === 'encarregado' && (
         <div className="mt-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
@@ -575,9 +577,9 @@ export default function PainelLojaPage() {
         )}
 
         {role === 'encarregado' && <BusinessDashboard name="Delmar · Encarregado" />}
-        {role === 'encarregado' && <EquipaPanel />}
-        <PromoPushPanel canSend={role === 'encarregado' || role === 'moderador'} />
-        <QrCodePanel />
+        {role === 'encarregado' && <div id="sec-equipa" className="scroll-mt-4"><EquipaPanel /></div>}
+        <div id="sec-promocoes" className="scroll-mt-4"><PromoPushPanel canSend={role === 'encarregado' || role === 'moderador'} /></div>
+        <div id="sec-qr" className="scroll-mt-4"><QrCodePanel /></div>
         {role !== 'suporte' && <CommunityAdmin />}
         {role !== 'moderador' && <RetailConnectPanel />}
         {role === 'encarregado' && <MarketplacePanel />}
@@ -676,6 +678,7 @@ export default function PainelLojaPage() {
           </div>
         </div>
 
+        <div id="sec-encomendas" className="scroll-mt-4" />
         {role === 'suporte' ? null : orders.length === 0 ? (
           <div className="mt-8 rounded-3xl border border-stone-200 bg-white p-10 text-center">
             <p className="font-bold text-amh-navy">Ainda não existem encomendas registadas.</p>

@@ -99,7 +99,7 @@ export default function StaffNoticesPanel({ role }: { role: 'encarregado' | 'mod
               </p>
               <p className="mt-1 text-base font-semibold text-amh-navy">{n.text}</p>
               {role === 'encarregado' ? (
-                <p className="mt-1 flex items-center gap-1 text-xs text-emerald-800"><CheckCheck className="h-4 w-4" />{n.readBy.length ? `Lido por: ${n.readBy.map((r) => r.name).join(', ')}` : 'Ainda ninguém leu'}</p>
+                n.readBy.length ? <p className="mt-1 flex items-center gap-1 text-xs text-emerald-800"><CheckCheck className="h-4 w-4" />Lido por: {n.readBy.map((r) => r.name).join(', ')}</p> : <p className="mt-1 text-xs font-semibold text-amber-700">Ainda ninguém leu</p>
               ) : lida ? (
                 <p className="mt-1 flex items-center gap-1 text-xs text-emerald-800"><CheckCheck className="h-4 w-4" /> Lido</p>
               ) : (
