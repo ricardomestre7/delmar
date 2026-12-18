@@ -186,7 +186,7 @@ test('delmar-web Next.js standalone: recuperação autónoma por SMTP, anti-enum
     const rawMail = smtp.received[0].raw;
     const b64Matches = [...rawMail.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/g)];
     const decodedEmail = b64Matches.map((m) => Buffer.from(m[1].replace(/\s+/g, ''), 'base64').toString('utf8')).join('\n');
-    assert.match(decodedEmail, /Supermercado Casa Del Mar/);
+    assert.match(decodedEmail, /Delmar Supermercados/);
     assert.match(decodedEmail, /Loja 3206/);
     assert.match(decodedEmail, /Redefinir palavra-passe/);
     const tokenMatch = /\/painel\?reset=([a-f0-9]{64})/.exec(decodedEmail);

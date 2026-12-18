@@ -46,7 +46,7 @@ export function AmhMenu() {
       {/* Navegação principal (c/amh_Menu) */}
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-w-0 shrink-0 items-center gap-3">
-          <img src="/images/delmar-logo-novo.webp" alt="Supermercado Delmar" width={1919} height={820} className="h-auto w-32 shrink-0 rounded-xl bg-amh-cream object-contain sm:w-52" />
+          <img src="/images/delmar-logo-novo.webp" alt="Delmar Supermercados" width={1919} height={820} className="h-auto w-32 shrink-0 rounded-xl bg-amh-cream object-contain sm:w-52" />
 
         </Link>
 

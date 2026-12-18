@@ -4,7 +4,7 @@ import { AmhFaqs } from '@/components/amh/AmhRecipesAndFaqs';
 
 export const metadata: Metadata = {
   title: 'Loja Furadouro — Mapa & Horários',
-  description: 'Localização exata, horários e contactos do Supermercado Casa Del Mar (Amanhecer 3206) no Furadouro, Ovar.',
+  description: 'Localização exata, horários e contactos do Delmar Supermercados (Amanhecer 3206) no Furadouro, Ovar.',
 };
 
 export default function LojasPage() {

@@ -22,7 +22,7 @@ export interface StoreProfile {
 
 export const STORE_PROFILE: StoreProfile = {
   code: '3206',
-  name: 'Supermercado Casa Del Mar',
+  name: 'Delmar Supermercados',
   brand: 'Furadouro · Rede Amanhecer',
   tagline: 'O seu supermercado de proximidade no Furadouro — pão quente diário, frescos selecionados, atendimento familiar e produtos da rede parceira Amanhecer.',
   address: 'Avenida dos Bombeiros Voluntários do Porto nº34',
@@ -116,7 +116,7 @@ export const FLYERS: FlyerItem[] = [
   },
   {
     id: 'folheto-frescos-furadouro',
-    title: 'Especial Frescos Casa Del Mar',
+    title: 'Especial Frescos Delmar Supermercados',
     subtitle: 'Seleção diária na nossa loja do Furadouro: padaria, fruta da época e talho.',
     type: 'Especial Furadouro',
     validUntil: 'Renovado todas as semanas',
@@ -207,7 +207,7 @@ export interface FaqItem {
 
 export const FAQS: FaqItem[] = [
   {
-    question: 'Onde fica o Supermercado Casa Del Mar (Amanhecer Furadouro)?',
+    question: 'Onde fica o Delmar Supermercados (Amanhecer Furadouro)?',
     answer: 'Estamos na Avenida dos Bombeiros Voluntários do Porto nº34, 3880-352 Furadouro, Ovar — mesmo no centro do Furadouro, a poucos passos da praia.',
   },
   {
@@ -220,7 +220,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     question: 'Como posso contactar a loja diretamente ou ver novidades diárias?',
-    answer: 'Pode ligar para o 256 591 235, enviar email para supermercadodelmar.3206@amanhecer.pt ou acompanhar as fotos e novidades no nosso Facebook (Supermercado Casa Del Mar).',
+    answer: 'Pode ligar para o 256 591 235, enviar email para supermercadodelmar.3206@amanhecer.pt ou acompanhar as fotos e novidades no nosso Facebook (Delmar Supermercados).',
   },
 ];
 

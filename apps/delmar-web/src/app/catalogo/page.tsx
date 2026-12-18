@@ -3,7 +3,7 @@ import { CatalogClient } from '@/components/CatalogClient';
 
 export const metadata: Metadata = {
   title: 'Catálogo & Frescos',
-  description: 'Encomende pão quente, frescos, talho e marca própria Amanhecer no Supermercado Casa Del Mar Furadouro.',
+  description: 'Encomende pão quente, frescos, talho e marca própria Amanhecer no Delmar Supermercados Furadouro.',
 };
 
 export default async function CatalogoPage({
@@ -16,7 +16,7 @@ export default async function CatalogoPage({
     <div className="bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
-          Supermercado Casa Del Mar · Loja 3206
+          Delmar Supermercados · Loja 3206
         </span>
         <h1 className="amh-h1 mt-2 text-amh-navy">Catálogo & Frescos Diários</h1>
         <p className="mt-3 max-w-2xl text-base text-amh-slate">

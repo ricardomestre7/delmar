@@ -1,7 +1,5 @@
 'use client';
 
-import MarketplacePanel from '@/components/MarketplacePanel';
-
 import CommunityAdmin from '@/components/CommunityAdmin';
 import RetailConnectPanel from '@/components/RetailConnectPanel';
 import ReferenceLibraryPanel from '@/components/ReferenceLibraryPanel';
@@ -382,7 +380,7 @@ export default function PainelLojaPage() {
           </div>
 
           <h1 className="mt-5 font-serif text-2xl font-bold text-stone-900 sm:text-3xl">
-            Admin Central — Casa Del Mar
+            Admin Central — Delmar Supermercados
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-stone-600">
             Resultados, encomendas e gestão do Sr. Pedro (Loja 3206).
@@ -545,7 +543,6 @@ export default function PainelLojaPage() {
         <BusinessDashboard name="Delmar · Sr. Pedro" />
         <CommunityAdmin />
         <RetailConnectPanel />
-        <MarketplacePanel />
         <ReferenceLibraryPanel />
         <AmanhecerImportPanel />
         <CatalogImagePanel />

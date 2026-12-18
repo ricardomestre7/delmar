@@ -9,9 +9,9 @@ export function AmhFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
           <div className="flex flex-col items-start gap-3">
-            <img src="/images/delmar-logo-novo.webp" alt="Supermercado Delmar" width={1919} height={820} className="h-auto w-full max-w-64 rounded-xl bg-amh-cream object-contain" loading="lazy" />
+            <img src="/images/delmar-logo-novo.webp" alt="Delmar Supermercados" width={1919} height={820} className="h-auto w-full max-w-64 rounded-xl bg-amh-cream object-contain" loading="lazy" />
             <div>
-              <p className="text-lg font-extrabold text-white">Casa Del Mar</p>
+              <p className="text-lg font-extrabold text-white">Delmar Supermercados</p>
               <p className="text-xs text-amh-cream">Supermercado · Furadouro (Rede Amanhecer)</p>
             </div>
           </div>
@@ -25,7 +25,7 @@ export function AmhFooter() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-white transition hover:bg-amh-red"
             >
-              Facebook Casa Del Mar <ExternalLink className="h-3 w-3" />
+              Facebook Delmar Supermercados <ExternalLink className="h-3 w-3" />
             </a>
           </div>
         </div>

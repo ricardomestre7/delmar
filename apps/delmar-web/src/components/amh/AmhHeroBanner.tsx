@@ -15,7 +15,7 @@ export function AmhHeroBanner() {
         >
           <div className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-amh-red shadow-sm">
             <Sparkles className="h-3.5 w-3.5" />
-            Supermercado Casa Del Mar · {STORE_PROFILE.locality}, {STORE_PROFILE.city}
+            Delmar Supermercados · {STORE_PROFILE.locality}, {STORE_PROFILE.city}
           </div>
 
           <h1 className="amh-display mt-5 text-amh-navy">
@@ -61,14 +61,14 @@ export function AmhHeroBanner() {
         >
           <div className="relative overflow-hidden rounded-3xl bg-amh-navy text-white shadow-2xl">
             <div className="delmar-digital-brand border-b border-red-100 px-6 py-5">
-              <img src="/images/delmar-logo-novo.webp" alt="Supermercado Delmar" width={1919} height={820} className="mx-auto h-auto w-full max-w-md rounded-xl object-contain" />
+              <img src="/images/delmar-logo-novo.webp" alt="Delmar Supermercados" width={1919} height={820} className="mx-auto h-auto w-full max-w-md rounded-xl object-contain" />
             </div>
             <figure className="m-0">
               <div className="relative aspect-[4/3] overflow-hidden bg-stone-200">
                 <img
                   key={take}
                   src="/images/historia/delmar-ha-11-anos.png"
-                  alt="Fachada do Supermercado Delmar há 11 anos, com a entrada e as montras voltadas para a rua"
+                  alt="Fachada do Delmar Supermercados há 11 anos, com a entrada e as montras voltadas para a rua"
                   width={680} height={510}
                   fetchPriority="high"
                   className="delmar-facade-approach h-full w-full object-contain"

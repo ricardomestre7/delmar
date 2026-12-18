@@ -5,7 +5,7 @@ import { STORE_PROFILE } from '@/lib/store-data';
 
 export const metadata: Metadata = {
   title: 'Novidades & Receitas',
-  description: 'Receitas práticas e novidades diárias do Supermercado Casa Del Mar no Furadouro.',
+  description: 'Receitas práticas e novidades diárias do Delmar Supermercados no Furadouro.',
 };
 
 export default function NovidadesPage() {
@@ -19,7 +19,7 @@ export default function NovidadesPage() {
           <h1 className="amh-h1 mt-2 text-amh-navy">Novidades & Receitas</h1>
           <p className="mt-3 max-w-2xl text-base text-amh-slate">
             Acompanhe as chegadas diárias de fruta, peixe, pão quente e sugestões da nossa equipa no
-            Facebook oficial do Supermercado Casa Del Mar.
+            Facebook oficial do Delmar Supermercados.
           </p>
           <a
             href={STORE_PROFILE.facebookPhotosUrl}
