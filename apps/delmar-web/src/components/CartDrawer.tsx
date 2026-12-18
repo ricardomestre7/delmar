@@ -19,7 +19,7 @@ export function CartDrawer() {
             <ShoppingBasket className="h-5 w-5 text-amh-red" />
             <div>
               <h2 className="text-lg font-bold text-amh-navy">O Seu Cesto ({totalCount})</h2>
-              <p className="text-xs text-amh-slate">Supermercado Casa Del Mar · Furadouro</p>
+              <p className="text-xs text-amh-slate">Delmar Supermercados · Furadouro</p>
             </div>
           </div>
           <button

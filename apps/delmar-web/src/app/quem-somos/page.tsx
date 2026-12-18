@@ -6,7 +6,7 @@ import { STORE_PROFILE } from '@/lib/store-data';
 
 export const metadata: Metadata = {
   title: 'Quem Somos',
-  description: 'Conheça o Supermercado Casa Del Mar, a sua loja Amanhecer no Furadouro, Ovar.',
+  description: 'Conheça o Delmar Supermercados, a sua loja Amanhecer no Furadouro, Ovar.',
 };
 
 export default function QuemSomosPage() {

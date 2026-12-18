@@ -83,7 +83,7 @@ export default function EncomendarPage() {
     <div className="bg-amh-cream/35 py-12 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
-          Sistema Próprio Casa Del Mar
+          Sistema Próprio Delmar Supermercados
         </span>
         <h1 className="amh-h1 mt-2 text-amh-navy">Encomendar & Acompanhar</h1>
 

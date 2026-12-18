@@ -15,7 +15,7 @@ export function AmhRecipes() {
         <h2 className="amh-h2 mt-2 text-amh-navy">Receitas com Produtos Amanhecer</h2>
         <p className="mt-2 max-w-2xl text-base text-amh-slate">
           Ideias práticas para cozinhar com os frescos e ingredientes que encontra todos os dias no
-          Supermercado Casa Del Mar.
+          Delmar Supermercados.
         </p>
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">

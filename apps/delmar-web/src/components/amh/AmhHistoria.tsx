@@ -18,7 +18,7 @@ const TIMELINE_ITEMS = [
   },
   {
     era: 'Evolução',
-    title: 'Supermercado Delmar',
+    title: 'Delmar Supermercados',
     image: '/images/historia/delmar-ha-11-anos.png',
     caption: 'A fachada de há 11 anos: uma memória da casa que continua a acompanhar o Furadouro.',
   },
@@ -41,10 +41,10 @@ export function AmhHistoria() {
               Memória & Identidade Local
             </span>
             <h2 className="amh-h2 mt-2 text-amh-navy">
-              A História da Casa Del Mar no Furadouro
+              A História do Delmar Supermercados no Furadouro
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-amh-slate">
-              Mais do que um supermercado, a <strong>Casa Del Mar</strong> faz parte da história da{' '}
+              Mais do que um supermercado, o <strong>Delmar Supermercados</strong> faz parte da história da{' '}
               <strong>{STORE_PROFILE.address}</strong> — atravessando gerações de vizinho para
               vizinho.
             </p>

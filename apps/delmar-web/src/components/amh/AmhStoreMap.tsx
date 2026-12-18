@@ -95,7 +95,7 @@ export function AmhStoreMap() {
 
           <div className="min-h-[360px] overflow-hidden rounded-3xl border border-stone-200 shadow-sm lg:col-span-7">
             <iframe
-              title="Mapa Supermercado Casa Del Mar - Amanhecer Furadouro"
+              title="Mapa Delmar Supermercados - Amanhecer Furadouro"
               src={osmUrl}
               className="h-full min-h-[360px] w-full border-0"
               loading="lazy"

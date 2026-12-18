@@ -125,7 +125,7 @@ export default function RedeInternaPage() {
             <Lock className="h-7 w-7 text-white" />
           </div>
           <h1 className="mt-5 text-center text-2xl font-extrabold">
-            Rede Interna — Casa Del Mar
+            Rede Interna — Delmar Supermercados
           </h1>
           <p className="mt-2 text-center text-sm text-stone-300">
             Área privada da equipa (Loja 3206). Fora da área pública dos clientes.
@@ -176,7 +176,7 @@ export default function RedeInternaPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-extrabold">Rede Interna — Equipa Casa Del Mar</h1>
+                <h1 className="text-xl font-extrabold">Rede Interna — Equipa Delmar Supermercados</h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
                   <ShieldCheck className="h-3 w-3" /> Privado
                 </span>
