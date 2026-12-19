@@ -1,68 +1,114 @@
-import React from 'react';
-import Link from 'next/link';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { AmhHeroBanner } from '@/components/amh/AmhHeroBanner';
-import { AmhBigNumbers } from '@/components/amh/AmhBigNumbers';
-import { AmhHistoria } from '@/components/amh/AmhHistoria';
-import { AmhFolhetos } from '@/components/amh/AmhFolhetos';
-import { AmhStoreMap } from '@/components/amh/AmhStoreMap';
-import { AmhTestimonials } from '@/components/amh/AmhRecipesAndFaqs';
-import { CatalogClient } from '@/components/CatalogClient';
+import type { Metadata } from 'next';
+import { BookOpen, HeartPulse, Sparkles } from 'lucide-react';
+import {
+  EditorialFeatureTrio,
+  EditorialHero,
+  EditorialQuickAccessGrid,
+  EditorialStoryBand,
+} from '@/components/core/MarketDesignSystem';
+
+export const metadata: Metadata = {
+  title: 'Delmar Supermercados — Da nossa casa para a sua',
+  description:
+    'Supermercado de proximidade no Furadouro. Padaria, frescos, mercearia e seleção diária com qualidade e confiança.',
+};
 
 export default function HomePage() {
   return (
-    <>
-      <AmhHeroBanner />
-      <AmhBigNumbers />
-      <section className="bg-amh-cream px-4 py-10"><div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-2xl font-bold text-amh-navy">Minha Rede Privada</h2><p>Comunicados exclusivos para os clientes Delmar.</p></div><Link href="/minha-rede" className="rounded-full bg-amh-red px-6 py-3 font-bold text-white">Entrar na comunidade →</Link></div></section>
-      <section aria-labelledby="natal-title" className="bg-amh-navy px-4 py-12 text-white sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-widest text-amh-cream">Natal no Delmar · Furadouro</p>
-            <h2 id="natal-title" className="mt-3 text-3xl font-bold sm:text-4xl">Encomende a sua prenda de Natal no Delmar.</h2>
-            <p className="mt-4 leading-relaxed text-stone-300">Uma lembrança com sabor e o carinho do comércio local. Fale connosco para conhecer as opções e preparar a sua prenda.</p>
-          </div>
-          <a href="tel:+351256591235" className="inline-flex shrink-0 items-center justify-center rounded-full bg-amh-red px-7 py-4 font-bold text-white transition hover:bg-amh-red-deep">Falar com a loja →</a>
-        </div>
-      </section>
+    <main className="bg-white">
+      <EditorialHero
+        eyebrow="Furadouro · Rede Amanhecer"
+        title="Da nossa casa para a sua"
+        subtitle="Um supermercado de proximidade construído ao longo de gerações, com foco na qualidade dos frescos, no cuidado diário com o atendimento e na confiança da vizinhança."
+        imageSrc="/images/historia/fachada-amanhecer.jpg"
+        imageAlt="Fachada do Delmar Supermercados no Furadouro"
+        primaryAction={{ label: 'Explorar produtos', href: '/catalogo' }}
+        secondaryAction={{ label: 'Visite-nos', href: '/lojas' }}
+        accentClassName="border-amh-red/20 bg-amh-cream text-amh-red"
+      />
 
-      {/* Secção Catálogo & Encomenda Rápida */}
-      <section className="bg-white py-14 sm:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amh-red">
-                <Sparkles className="h-3.5 w-3.5" />
-                Da nossa casa para a sua
-              </span>
-              <h2 className="amh-h2 mt-2 text-amh-navy">
-                Encomende Frescos & Marca Própria
-              </h2>
-              <p className="mt-2 max-w-2xl text-base text-amh-slate">
-                Prepare o seu cesto online e levante na loja da Av. dos Bombeiros Voluntários do
-                Porto nº34 ou receba no Furadouro.
-              </p>
-            </div>
-            <Link
-              href="/catalogo"
-              className="inline-flex items-center gap-2 text-sm font-bold text-amh-red hover:underline"
-            >
-              Ver catálogo completo <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+      <EditorialFeatureTrio
+        eyebrow="Áreas comerciais"
+        title="O essencial do dia a dia, escolhido com critério"
+        subtitle="Organização clara por secções para facilitar a sua visita e a consulta do nosso sortido."
+        items={[
+          {
+            tag: 'Pão & Pastelaria',
+            title: 'Padaria',
+            description:
+              'Pão tradicional, pastelaria e opções de pequeno-almoço e lanche para a rotina da família.',
+            href: '/catalogo?category=Padaria%20e%20pastelaria',
+            ctaLabel: 'Ver secção',
+            imageSrc: '/images/padaria-editorial.jpg',
+            imageAlt: 'Secção de Padaria do Delmar Supermercados',
+          },
+          {
+            tag: 'Seleção natural',
+            title: 'Frescos',
+            description:
+              'Frutas, legumes e produtos frescos selecionados para uma alimentação equilibrada.',
+            href: '/catalogo?category=Frutas%20e%20legumes',
+            ctaLabel: 'Ver secção',
+            imageSrc: '/images/nutricao-bem-estar-hero.jpg',
+            imageAlt: 'Frutas e legumes frescos',
+          },
+          {
+            tag: 'Despensa completa',
+            title: 'Mercearia',
+            description:
+              'Produtos base de despensa, marca própria Amanhecer e referências para todas as refeições.',
+            href: '/catalogo?category=Mercearia',
+            ctaLabel: 'Ver secção',
+            imageSrc: '/images/mercearia-editorial.jpg',
+            imageAlt: 'Secção de Mercearia organizada',
+          },
+        ]}
+      />
 
-          <div className="mt-8">
-            <CatalogClient initialFilterFlyer />
-          </div>
-        </div>
-      </section>
+      <EditorialStoryBand
+        eyebrow="Identidade & Proximidade"
+        title="Uma casa com raízes no Furadouro"
+        body="O Delmar cresceu junto da comunidade local, mantendo uma relação direta com quem nos visita todos os dias. Conheça o percurso da nossa equipa e a história desta loja."
+        ctaLabel="A nossa história"
+        ctaHref="/quem-somos"
+        imageSrc="/images/historia/fachada-delmar-classica.jpg"
+        imageAlt="Fachada histórica do Delmar Supermercados no Furadouro"
+      />
 
-      <AmhFolhetos />
-      <AmhHistoria />
-      <AmhStoreMap />
-      <AmhTestimonials />
-    </>
+      <EditorialQuickAccessGrid
+        eyebrow="Acesso rápido"
+        title="Folhetos, nutrição e novidades da loja"
+        subtitle="Consulte campanhas em vigor, informação alimentar e atualizações sazonais."
+        cards={[
+          {
+            title: 'Folhetos',
+            description:
+              'Consulte os folhetos comerciais e campanhas da rede Amanhecer disponíveis para a loja.',
+            href: '/folhetos',
+            ctaLabel: 'Abrir folhetos',
+            icon: <BookOpen className="h-5 w-5" />,
+            accentBgClassName: 'bg-amh-cream text-amh-red',
+          },
+          {
+            title: 'Nutrição & Bem-estar',
+            description:
+              'Informação nutricional, listas de ingredientes, alergénios e escolhas conscientes.',
+            href: '/nutricao-bem-estar',
+            ctaLabel: 'Explorar nutrição',
+            icon: <HeartPulse className="h-5 w-5" />,
+            accentBgClassName: 'bg-emerald-50 text-emerald-800',
+          },
+          {
+            title: 'Novidades',
+            description:
+              'Receitas práticas, sugestões sazonais e atualizações publicadas pela nossa equipa.',
+            href: '/novidades',
+            ctaLabel: 'Ver novidades',
+            icon: <Sparkles className="h-5 w-5" />,
+            accentBgClassName: 'bg-amber-50 text-amber-800',
+          },
+        ]}
+      />
+    </main>
   );
 }
-
-

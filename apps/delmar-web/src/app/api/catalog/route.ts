@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCatalogProducts } from '@/lib/catalog-store';
 import { readReferences, type Reference } from '@/lib/reference-library';
 import type { CatalogProduct } from '@/lib/catalog-data';
-import { filterPublicCatalog, matchesTolerantSearch, normalizeCatalogProduct } from '@/lib/catalog-quality';
+import { filterPublicCatalog, hasConfirmedPrice, matchesTolerantSearch, normalizeCatalogProduct } from '@/lib/catalog-quality';
 import { isStaffAuthenticated } from '@/lib/internal-auth';
 
 export async function GET(req: NextRequest) {
@@ -81,5 +81,14 @@ export async function GET(req: NextRequest) {
     return true;
   });
 
-  return NextResponse.json({ count: publicItems.length, items: publicItems });
+  const confirmedCount = publicItems.filter((p) => !p.previewOnly && hasConfirmedPrice(p)).length;
+  const referencePreviewCount = publicItems.length - confirmedCount;
+
+  return NextResponse.json({
+    count: publicItems.length,
+    confirmedCount,
+    referencePreviewCount,
+    totalReferencesInLibrary: references.length,
+    items: publicItems,
+  });
 }
