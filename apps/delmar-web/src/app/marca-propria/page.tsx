@@ -2,15 +2,17 @@ import type { Metadata } from 'next';
 import ReferenceShowcase from '@/components/ReferenceShowcase';
 import { CatalogClient } from '@/components/CatalogClient';
 import { readReferences } from '@/lib/reference-library';
+import { hasValidProductImage } from '@/lib/catalog-quality';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Marca Própria Amanhecer', description: 'Catálogo comercial e montra de referências Amanhecer.' };
+export const metadata: Metadata = { title: 'Marca Própria Amanhecer', description: 'Coleção comercial e montra de referências Amanhecer no Delmar Supermercados.' };
 
 export default async function MarcaPropriaPage() {
   let refs: Awaited<ReturnType<typeof readReferences>> = [];
   let unavailable = false;
   try { refs = await readReferences(); } catch { unavailable = true; }
   const illustrated = refs.filter(p => {
+    if (!hasValidProductImage(p.imageUrl)) return false;
     try { const u = new URL(p.imageUrl || ''); return u.protocol === 'https:' && u.hostname === 'images.openfoodfacts.org' && p.imageLicense?.includes('CC BY-SA'); } catch { return false; }
   }).sort((a,b) => a.name.localeCompare(b.name,'pt'));
   return (
