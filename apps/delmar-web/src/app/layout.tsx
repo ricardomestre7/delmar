@@ -4,6 +4,7 @@ import { CartProvider } from '@/components/CartContext';
 import { CartDrawer } from '@/components/CartDrawer';
 import { AmhMenu } from '@/components/amh/AmhMenu';
 import { AmhFooter } from '@/components/amh/AmhFooter';
+import { DelmarCompanion } from '@/components/DelmarCompanion';
 import { STORE_PROFILE } from '@/lib/store-data';
 
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default function RootLayout({
           <CartDrawer />
           <main className="flex-1">{children}</main>
           <AmhFooter />
+          {process.env.NEXT_PUBLIC_CM_COMPANION_ENABLED === 'true' && <DelmarCompanion />}
         </CartProvider>
       </body>
     </html>
