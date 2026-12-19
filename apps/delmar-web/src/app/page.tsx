@@ -20,7 +20,7 @@ export default function HomePage() {
         eyebrow="Furadouro · Rede Amanhecer"
         title="Da nossa casa para a sua"
         subtitle="Um supermercado de proximidade construído ao longo de gerações, com foco na qualidade dos frescos, no cuidado diário com o atendimento e na confiança da vizinhança."
-        imageSrc="/images/historia/fachada-amanhecer.jpg"
+        imageSrc="/images/historia/fachada-delmar-principal.jpg"
         imageAlt="Fachada do Delmar Supermercados no Furadouro"
         primaryAction={{ label: 'Explorar produtos', href: '/catalogo' }}
         secondaryAction={{ label: 'Visite-nos', href: '/lojas' }}
@@ -71,8 +71,9 @@ export default function HomePage() {
         body="O Delmar cresceu junto da comunidade local, mantendo uma relação direta com quem nos visita todos os dias. Conheça o percurso da nossa equipa e a história desta loja."
         ctaLabel="A nossa história"
         ctaHref="/quem-somos"
-        imageSrc="/images/historia/fachada-delmar-classica.jpg"
-        imageAlt="Fachada histórica do Delmar Supermercados no Furadouro"
+        imageSrc="/images/historia/casa-delmar-pintura-editorial.jpg"
+        imageAlt="Interpretação artística da histórica Casa Delmar no Furadouro"
+        caption="Interpretação artística baseada na fotografia histórica original da Casa Delmar."
       />
 
       <EditorialQuickAccessGrid
