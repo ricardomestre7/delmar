@@ -6,6 +6,7 @@ import ReferenceLibraryPanel from '@/components/ReferenceLibraryPanel';
 import AmanhecerImportPanel from '@/components/AmanhecerImportPanel';
 import CatalogImagePanel from '@/components/CatalogImagePanel';
 import CatalogAuditPanel from '@/components/CatalogAuditPanel';
+import NutritionAdminPanel from '@/components/NutritionAdminPanel';
 import BusinessDashboard from '@/components/BusinessDashboard';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -720,8 +721,9 @@ export default function PainelLojaPage() {
           </div>
         )}
 
-        <div className="mt-8">
+        <div className="mt-8 space-y-8">
           <CatalogAuditPanel />
+          <NutritionAdminPanel />
         </div>
       </div>
     </div>

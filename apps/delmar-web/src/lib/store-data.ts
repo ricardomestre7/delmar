@@ -56,6 +56,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Folhetos', href: '/folhetos' },
   { label: 'Marca Própria', href: '/marca-propria' },
   { label: 'Novidades', href: '/novidades' },
+  { label: 'Nutrição & Bem-estar', href: '/nutricao-bem-estar' },
   { label: 'Visite-nos', href: '/lojas' },
   { label: 'A nossa história', href: '/quem-somos' },
 ];

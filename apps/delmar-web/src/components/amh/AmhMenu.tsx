@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MapPin, Menu, Phone, ShoppingBasket, X } from 'lucide-react';
+import { Leaf, MapPin, Menu, Phone, ShoppingBasket, X } from 'lucide-react';
 import { NAV_ITEMS, STORE_PROFILE } from '@/lib/store-data';
 import { useCart } from '@/components/CartContext';
 
@@ -53,17 +53,23 @@ export function AmhMenu() {
         <nav aria-label="Navegação principal" className="order-last hidden w-full flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-stone-200 pt-3 lg:flex">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href;
+            const isNutrition = item.href === '/nutricao-bem-estar';
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition ${
                   active
-                    ? 'bg-amh-cream text-amh-red'
-                    : 'text-amh-slate hover:bg-stone-100 hover:text-amh-navy'
+                    ? isNutrition
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-amh-cream text-amh-red'
+                    : isNutrition
+                      ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      : 'text-amh-slate hover:bg-stone-100 hover:text-amh-navy'
                 }`}
               >
+                {isNutrition && <Leaf className="h-3.5 w-3.5" aria-hidden="true" />}
                 {item.label}
               </Link>
             );
