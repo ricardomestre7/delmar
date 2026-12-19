@@ -457,7 +457,7 @@ export function CatalogClient({
                     {priced && <p className="text-[11px] text-stone-500">por {product.unit}</p>}
                   </div>
 
-                  {priced ? (
+                  {priced && product.inStock ? (
                     <button
                       type="button"
                       onClick={() => addItem(product, 1)}

@@ -60,6 +60,7 @@ export default function CatalogAuditPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: item.id,
+          sku: item.sku,
           imageUrl: patch.imageUrl,
           price: Number(patch.price),
           category: patch.category,
@@ -227,15 +228,21 @@ export default function CatalogAuditPanel() {
                     </select>
                   </div>
                   <div className="flex items-center">
-                    <button
-                      type="button"
-                      disabled={savingId === item.id}
-                      onClick={() => void saveItem(item)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      {savingId === item.id ? 'A guardar…' : 'Guardar'}
-                    </button>
+                    {item.id.startsWith('preview-') ? (
+                      <span className="rounded-full bg-stone-100 px-3 py-1.5 text-[11px] font-semibold text-stone-600">
+                        Referência externa (importar para editar)
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={savingId === item.id}
+                        onClick={() => void saveItem(item)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        {savingId === item.id ? 'A guardar…' : 'Guardar'}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

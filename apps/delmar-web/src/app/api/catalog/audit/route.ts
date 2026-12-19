@@ -69,6 +69,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       id?: string;
+      sku?: string;
       imageUrl?: string;
       price?: number;
       category?: string;
@@ -90,7 +91,7 @@ export async function PATCH(req: NextRequest) {
       classificationLocked: body.classificationLocked,
       brand: body.brand,
       inStock: body.inStock,
-    });
+    }, body.sku);
     return NextResponse.json({ product: updated });
   } catch (err) {
     return NextResponse.json(
