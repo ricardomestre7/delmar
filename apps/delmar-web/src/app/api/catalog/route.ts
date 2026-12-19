@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCatalogProducts } from '@/lib/catalog-store';
 import { readReferences, type Reference } from '@/lib/reference-library';
 import type { CatalogProduct } from '@/lib/catalog-data';
-import { filterPublicCatalog, normalizeCatalogProduct } from '@/lib/catalog-quality';
+import { filterPublicCatalog, matchesTolerantSearch, normalizeCatalogProduct } from '@/lib/catalog-quality';
+import { isStaffAuthenticated } from '@/lib/internal-auth';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const category = searchParams.get('category');
-  const query = searchParams.get('q')?.trim().toLowerCase();
+  const subcategory = searchParams.get('subcategory');
+  const query = searchParams.get('q')?.trim();
   const brand = searchParams.get('brand')?.trim().toLowerCase();
   const ownBrand = searchParams.get('ownBrand') === 'true';
   const flyer = searchParams.get('flyer') === 'true';
@@ -45,6 +47,7 @@ export async function GET(req: NextRequest) {
               brand: ref.brand || 'Amanhecer',
               name: ref.name,
               category: (ref.categories?.[0] || 'Mercearia') as CatalogProduct['category'],
+              rawCategories: ref.categories,
               price: 0,
               unit: ref.quantity || 'unid.',
               description: 'Referência de catálogo. Preço e disponibilidade por confirmar na loja.',
@@ -61,15 +64,19 @@ export async function GET(req: NextRequest) {
     p.imageUrl || !p.ean || !imageByEan.has(p.ean) ? p : { ...p, ...imageByEan.get(p.ean) }
   );
 
+  const wantAdmin = searchParams.get('admin') === '1' && (await isStaffAuthenticated());
+  const baseList = wantAdmin ? illustrated.map(normalizeCatalogProduct) : filterPublicCatalog(illustrated);
+
   // Exibição pública: apenas produtos com imagem válida e sem duplicidades óbvias
-  const publicItems = filterPublicCatalog(illustrated).filter((p) => {
+  const publicItems = baseList.filter((p) => {
     if (category && category !== 'Todas' && p.category !== category) return false;
+    if (subcategory && subcategory !== 'Todas' && p.subcategory !== subcategory) return false;
     if (ownBrand && !p.isOwnBrand) return false;
     if (flyer && !p.isFlyerOffer) return false;
     if (brand && brand !== 'todas' && (p.brand || '').toLowerCase() !== brand) return false;
     if (query) {
-      const hay = `${p.name} ${p.description} ${p.category} ${p.sku} ${p.brand || ''} ${p.ean || ''}`.toLowerCase();
-      if (!hay.includes(query)) return false;
+      const hay = `${p.name} ${p.description} ${p.category} ${p.subcategory || ''} ${p.sku} ${p.brand || ''} ${p.ean || ''}`;
+      if (!matchesTolerantSearch(hay, query)) return false;
     }
     return true;
   });

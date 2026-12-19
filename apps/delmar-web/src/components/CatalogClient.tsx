@@ -5,6 +5,7 @@ import {
   Apple,
   Bath,
   Beef,
+  Cookie,
   Croissant,
   Eye,
   Fish,
@@ -12,6 +13,7 @@ import {
   Milk,
   Package,
   Plus,
+  Refrigerator,
   Search,
   ShoppingBasket,
   Snowflake,
@@ -25,6 +27,7 @@ import {
   CANONICAL_CATEGORIES,
   filterPublicCatalog,
   hasConfirmedPrice,
+  matchesTolerantSearch,
   normalizeCatalogProduct,
 } from '@/lib/catalog-quality';
 import { useCart } from '@/components/CartContext';
@@ -35,32 +38,39 @@ interface CatalogClientProps {
 }
 
 type SortMode = 'default' | 'name-asc' | 'price-asc' | 'price-desc';
+type ValidationFilter = 'all' | 'confirmed' | 'reference';
 
 function CategoryIcon({ category }: { category: string }) {
   const cls = 'h-5 w-5 text-amh-red';
   switch (category) {
     case 'Frutas e legumes':
       return <Apple className={cls} />;
-    case 'Padaria e pastelaria':
+    case 'Padaria':
       return <Croissant className={cls} />;
     case 'Mercearia':
       return <ShoppingBasket className={cls} />;
-    case 'Leite e laticínios':
+    case 'Laticínios':
       return <Milk className={cls} />;
-    case 'Charcutaria':
-      return <UtensilsCrossed className={cls} />;
-    case 'Carnes':
+    case 'Talho':
       return <Beef className={cls} />;
     case 'Peixaria':
       return <Fish className={cls} />;
     case 'Congelados':
       return <Snowflake className={cls} />;
+    case 'Refeições preparadas':
+      return <UtensilsCrossed className={cls} />;
+    case 'Charcutaria':
+      return <UtensilsCrossed className={cls} />;
     case 'Bebidas':
       return <Wine className={cls} />;
     case 'Higiene pessoal':
       return <Bath className={cls} />;
-    case 'Limpeza e cuidado do lar':
+    case 'Limpeza do lar':
       return <Sparkles className={cls} />;
+    case 'Refrigerados':
+      return <Refrigerator className={cls} />;
+    case 'Doces e snacks':
+      return <Cookie className={cls} />;
     default:
       return <Package className={cls} />;
   }
@@ -75,11 +85,14 @@ export function CatalogClient({
   const [loading, setLoading] = useState(true);
   const [brokenIds, setBrokenIds] = useState<Record<string, boolean>>({});
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('Todas');
   const [selectedBrand, setSelectedBrand] = useState<string>('Todas');
+  const [promoFilter, setPromoFilter] = useState<'all' | 'flyer' | 'ownBrand'>(
+    initialFilterFlyer ? 'flyer' : initialFilterOwnBrand ? 'ownBrand' : 'all'
+  );
+  const [validationFilter, setValidationFilter] = useState<ValidationFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('default');
   const [query, setQuery] = useState('');
-  const [onlyOwnBrand, setOnlyOwnBrand] = useState(initialFilterOwnBrand);
-  const [onlyFlyer, setOnlyFlyer] = useState(initialFilterFlyer);
   const [detailProduct, setDetailProduct] = useState<CatalogProduct | null>(null);
 
   useEffect(() => {
@@ -107,7 +120,7 @@ export function CatalogClient({
     [products, brokenIds]
   );
 
-  // Apenas categorias efetivamente representadas no catálogo com imagem válida
+  // Contagem dinâmica por categoria (apenas categorias representadas)
   const activeCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of visibleBase) {
@@ -119,24 +132,54 @@ export function CatalogClient({
     }));
   }, [visibleBase]);
 
-  const activeBrands = useMemo(() => {
+  // Filtro dependente: Categorias -> Subcategorias
+  const availableSubcategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of visibleBase) {
+      if (selectedCategory !== 'Todas' && p.category !== selectedCategory) continue;
+      const sub = p.subcategory || 'Geral';
+      counts.set(sub, (counts.get(sub) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  }, [visibleBase, selectedCategory]);
+
+  // Filtro dependente: Categoria + Subcategoria -> Marcas
+  const availableBrands = useMemo(() => {
     const set = new Set<string>();
     for (const p of visibleBase) {
+      if (selectedCategory !== 'Todas' && p.category !== selectedCategory) continue;
+      if (selectedSubcategory !== 'Todas' && (p.subcategory || 'Geral') !== selectedSubcategory) continue;
       if (p.brand) set.add(p.brand);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt'));
-  }, [visibleBase]);
+  }, [visibleBase, selectedCategory, selectedSubcategory]);
+
+  function handleCategoryChange(cat: string) {
+    setSelectedCategory(cat);
+    setSelectedSubcategory('Todas');
+    setSelectedBrand('Todas');
+  }
+
+  function handleSubcategoryChange(sub: string) {
+    setSelectedSubcategory(sub);
+    setSelectedBrand('Todas');
+  }
 
   const filtered = useMemo(() => {
     const list = visibleBase.filter((p) => {
       if (selectedCategory !== 'Todas' && p.category !== selectedCategory) return false;
+      if (selectedSubcategory !== 'Todas' && (p.subcategory || 'Geral') !== selectedSubcategory) return false;
       if (selectedBrand !== 'Todas' && (p.brand || '') !== selectedBrand) return false;
-      if (onlyOwnBrand && !p.isOwnBrand) return false;
-      if (onlyFlyer && !p.isFlyerOffer) return false;
+      if (promoFilter === 'flyer' && !p.isFlyerOffer) return false;
+      if (promoFilter === 'ownBrand' && !p.isOwnBrand) return false;
+      const isConfirmed = hasConfirmedPrice(p);
+      if (validationFilter === 'confirmed' && !isConfirmed) return false;
+      if (validationFilter === 'reference' && isConfirmed) return false;
       if (query.trim()) {
-        const q = query.trim().toLowerCase();
-        const text = `${p.name} ${p.description} ${p.category} ${p.sku} ${p.brand || ''} ${p.ean || ''}`.toLowerCase();
-        if (!text.includes(q)) return false;
+        const hay = `${p.name} ${p.description} ${p.category} ${p.subcategory || ''} ${p.productType || ''} ${p.sku} ${p.brand || ''} ${p.ean || ''}`;
+        if (!matchesTolerantSearch(hay, query)) return false;
       }
       return true;
     });
@@ -159,11 +202,23 @@ export function CatalogClient({
       });
     }
     return list;
-  }, [visibleBase, selectedCategory, selectedBrand, onlyOwnBrand, onlyFlyer, query, sortMode]);
+  }, [
+    visibleBase,
+    selectedCategory,
+    selectedSubcategory,
+    selectedBrand,
+    promoFilter,
+    validationFilter,
+    query,
+    sortMode,
+  ]);
+
+  const confirmedCount = useMemo(() => visibleBase.filter(hasConfirmedPrice).length, [visibleBase]);
+  const referenceCount = useMemo(() => visibleBase.length - confirmedCount, [visibleBase, confirmedCount]);
 
   return (
     <div>
-      {/* Secção de título e cards uniformes de categorias (separada do menu institucional) */}
+      {/* 2. Título: Conheça a variedade do Delmar Supermercados */}
       <div className="border-t border-stone-200 pt-8 text-center">
         <h2 className="text-2xl font-extrabold tracking-tight text-amh-navy sm:text-3xl">
           Conheça a variedade do Delmar Supermercados
@@ -171,64 +226,30 @@ export function CatalogClient({
         <p className="mt-2 text-sm text-amh-slate sm:text-base">
           Qualidade, proximidade e variedade para o seu dia a dia.
         </p>
-
-        {activeCategories.length > 0 && (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('Todas')}
-              className={`flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition ${
-                selectedCategory === 'Todas'
-                  ? 'border-amh-red bg-amh-cream/70 text-amh-navy shadow-sm'
-                  : 'border-stone-200 bg-white text-amh-slate hover:border-amh-red/40'
-              }`}
-            >
-              <LayoutGrid className="h-5 w-5 text-amh-red" />
-              <span className="text-xs font-bold leading-tight">Todas ({visibleBase.length})</span>
-            </button>
-            {activeCategories.map((cat) => (
-              <button
-                key={cat.name}
-                type="button"
-                onClick={() => setSelectedCategory(cat.name)}
-                className={`flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition ${
-                  selectedCategory === cat.name
-                    ? 'border-amh-red bg-amh-cream/70 text-amh-navy shadow-sm'
-                    : 'border-stone-200 bg-white text-amh-slate hover:border-amh-red/40'
-                }`}
-              >
-                <CategoryIcon category={cat.name} />
-                <span className="line-clamp-2 text-xs font-bold leading-tight">
-                  {cat.name}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Filtros de pesquisa, categoria, marca e ordenação */}
-      <div className="mt-7 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
+      {/* 3. Pesquisa e filtros comerciais dependentes (Categoria -> Subcategoria -> Marca -> Promoções) */}
+      <div className="mt-6 space-y-3">
+        <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Pesquisar produtos..."
-            aria-label="Pesquisar produtos"
+            placeholder="Pesquisar produtos, marcas ou referências..."
+            aria-label="Pesquisar produtos, marcas ou referências"
             className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pl-10 pr-4 text-sm text-amh-navy outline-none focus:border-amh-red"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
           <select
-            aria-label="Filtrar por categoria"
+            aria-label="Categorias"
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
+            onChange={(e) => handleCategoryChange(e.target.value)}
+            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
           >
-            <option value="Todas">Todas as categorias</option>
+            <option value="Todas">Categorias ({visibleBase.length})</option>
             {activeCategories.map((c) => (
               <option key={c.name} value={c.name}>
                 {c.name} ({c.count})
@@ -237,13 +258,27 @@ export function CatalogClient({
           </select>
 
           <select
-            aria-label="Filtrar por marca"
+            aria-label="Subcategorias"
+            value={selectedSubcategory}
+            onChange={(e) => handleSubcategoryChange(e.target.value)}
+            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
+          >
+            <option value="Todas">Subcategorias ({availableSubcategories.length})</option>
+            {availableSubcategories.map((s) => (
+              <option key={s.name} value={s.name}>
+                {s.name} ({s.count})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Marcas"
             value={selectedBrand}
             onChange={(e) => setSelectedBrand(e.target.value)}
-            className="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
+            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
           >
-            <option value="Todas">Todas as marcas</option>
-            {activeBrands.map((b) => (
+            <option value="Todas">Marcas ({availableBrands.length})</option>
+            {availableBrands.map((b) => (
               <option key={b} value={b}>
                 {b}
               </option>
@@ -251,60 +286,116 @@ export function CatalogClient({
           </select>
 
           <select
+            aria-label="Promoções"
+            value={promoFilter}
+            onChange={(e) => setPromoFilter(e.target.value as 'all' | 'flyer' | 'ownBrand')}
+            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
+          >
+            <option value="all">Promoções &amp; Coleções</option>
+            <option value="flyer">Ofertas de Folheto</option>
+            <option value="ownBrand">Coleção Marca Própria</option>
+          </select>
+
+          <select
             aria-label="Ordenar produtos"
             value={sortMode}
             onChange={(e) => setSortMode(e.target.value as SortMode)}
-            className="rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
+            className="col-span-2 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red lg:col-span-1"
           >
             <option value="default">Ordenar: Padrão</option>
             <option value="name-asc">Nome (A–Z)</option>
             <option value="price-asc">Preço (menor–maior)</option>
             <option value="price-desc">Preço (maior–menor)</option>
           </select>
+        </div>
 
-          <button
-            type="button"
-            onClick={() => setOnlyOwnBrand((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
-              onlyOwnBrand
-                ? 'bg-amh-purple text-white'
-                : 'border border-stone-300 bg-white text-amh-navy'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Marca Própria
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOnlyFlyer((v) => !v)}
-            className={`rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${
-              onlyFlyer
-                ? 'bg-amh-red text-white'
-                : 'border border-stone-300 bg-white text-amh-navy'
-            }`}
-          >
-            Folheto
-          </button>
+        {/* Separação clara: Confirmados Delmar vs Referências em validação */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setValidationFilter('all')}
+              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                validationFilter === 'all'
+                  ? 'bg-amh-navy text-white'
+                  : 'border border-stone-300 bg-white text-stone-700'
+              }`}
+            >
+              Todos ({visibleBase.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setValidationFilter('confirmed')}
+              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                validationFilter === 'confirmed'
+                  ? 'bg-emerald-700 text-white'
+                  : 'border border-stone-300 bg-white text-emerald-800'
+              }`}
+            >
+              Confirmados Delmar ({confirmedCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setValidationFilter('reference')}
+              className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                validationFilter === 'reference'
+                  ? 'bg-amber-700 text-white'
+                  : 'border border-stone-300 bg-white text-amber-800'
+              }`}
+            >
+              Referências em validação ({referenceCount})
+            </button>
+          </div>
+          <span className="text-xs font-semibold text-stone-500">
+            {loading ? 'A carregar catálogo...' : `${filtered.length} produto(s) exibido(s)`}
+          </span>
         </div>
       </div>
 
-      {/* Linha divisória elegante abaixo dos filtros */}
+      {/* 4. Linha divisória */}
       <div className="my-6 h-px w-full bg-gradient-to-r from-amh-red/40 via-stone-200 to-transparent" />
 
-      <div className="mb-5 flex items-center justify-between">
-        <h3 className="text-lg font-extrabold text-amh-navy">Os nossos produtos</h3>
-        <span className="text-xs font-semibold text-stone-500">
-          {loading ? 'A carregar catálogo...' : `${filtered.length} produto(s) com fotografia válida`}
-        </span>
-      </div>
+      {/* 5. Cards uniformes de categorias (apenas categorias representadas) */}
+      {activeCategories.length > 0 && (
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => handleCategoryChange('Todas')}
+            className={`flex h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition ${
+              selectedCategory === 'Todas'
+                ? 'border-amh-red bg-amh-cream/70 text-amh-navy shadow-sm'
+                : 'border-stone-200 bg-white text-amh-slate hover:border-amh-red/40'
+            }`}
+          >
+            <LayoutGrid className="h-5 w-5 text-amh-red" />
+            <span className="text-xs font-bold leading-tight">Todas</span>
+            <span className="text-[10px] font-semibold text-stone-500">{visibleBase.length} itens</span>
+          </button>
+          {activeCategories.map((cat) => (
+            <button
+              key={cat.name}
+              type="button"
+              onClick={() => handleCategoryChange(cat.name)}
+              className={`flex h-24 flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center transition ${
+                selectedCategory === cat.name
+                  ? 'border-amh-red bg-amh-cream/70 text-amh-navy shadow-sm'
+                  : 'border-stone-200 bg-white text-amh-slate hover:border-amh-red/40'
+              }`}
+            >
+              <CategoryIcon category={cat.name} />
+              <span className="line-clamp-2 text-xs font-bold leading-tight">{cat.name}</span>
+              <span className="text-[10px] font-semibold text-stone-500">{cat.count} itens</span>
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Grelha responsiva padronizada (4 desktop amplo / 3 desktop / 2 tablet / 1 móvel) */}
+      {/* 6. Grelha de produtos padronizada */}
       {!loading && filtered.length === 0 ? (
         <div className="rounded-3xl border border-stone-200 bg-white p-10 text-center">
           <p className="font-bold text-amh-navy">Nenhum produto com fotografia válida encontrado para este filtro.</p>
           <p className="mt-1 text-sm text-amh-slate">
-            Experimente limpar a pesquisa ou selecionar outra categoria ou marca.
+            Experimente limpar a pesquisa ou selecionar outra categoria, subcategoria ou marca.
           </p>
         </div>
       ) : (
@@ -335,8 +426,12 @@ export function CatalogClient({
                     <span className="truncate text-[11px] font-bold uppercase tracking-wider text-amh-red">
                       {product.brand || 'Delmar Seleção'}
                     </span>
-                    <span className="truncate rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
-                      {product.category}
+                    <span
+                      className={`truncate rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        priced ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {priced ? product.category : 'Em validação'}
                     </span>
                   </div>
 
@@ -345,6 +440,7 @@ export function CatalogClient({
                   </h4>
 
                   <p className="mt-1 truncate text-[11px] text-stone-500">
+                    {product.subcategory ? `${product.subcategory} · ` : ''}
                     {product.unit} · Ref. {product.sku}
                   </p>
 
@@ -358,12 +454,10 @@ export function CatalogClient({
                     <p className={`font-extrabold ${priced ? 'text-lg text-amh-navy' : 'text-xs text-amber-800'}`}>
                       {priced ? formatEur(product.price) : 'Preço a confirmar'}
                     </p>
-                    {priced && (
-                      <p className="text-[11px] text-stone-500">por {product.unit}</p>
-                    )}
+                    {priced && <p className="text-[11px] text-stone-500">por {product.unit}</p>}
                   </div>
 
-                  {priced ? (
+                  {priced && product.inStock ? (
                     <button
                       type="button"
                       onClick={() => addItem(product, 1)}
@@ -389,7 +483,7 @@ export function CatalogClient({
         </div>
       )}
 
-      {/* Modal de detalhe do produto (descrição completa, marca, EAN e disponibilidade) */}
+      {/* Modal de detalhe do produto */}
       {detailProduct && (
         <div
           role="dialog"
@@ -402,6 +496,7 @@ export function CatalogClient({
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-amh-red">
                   {detailProduct.brand} · {detailProduct.category}
+                  {detailProduct.subcategory ? ` › ${detailProduct.subcategory}` : ''}
                 </span>
                 <h3 className="mt-1 text-xl font-extrabold text-amh-navy">{detailProduct.name}</h3>
               </div>

@@ -11,17 +11,21 @@ interface AuditPayload {
     withValidImage: number;
     withoutImage: number;
     withoutPrice: number;
+    doubtfulCount: number;
     duplicateGroupsCount: number;
+    confirmedDelmarCount: number;
+    referenceValidationCount: number;
     categoryCounts: Record<string, number>;
   };
   withoutImageItems: CatalogProduct[];
+  doubtfulClassificationItems: CatalogProduct[];
   duplicateGroups: DuplicateGroup[];
 }
 
 export default function CatalogAuditPanel() {
   const [data, setData] = useState<AuditPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'missing-images' | 'duplicates'>('missing-images');
+  const [tab, setTab] = useState<'missing-images' | 'doubtful' | 'duplicates'>('missing-images');
   const [edits, setEdits] = useState<Record<string, { imageUrl: string; price: string; category: string }>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -56,6 +60,7 @@ export default function CatalogAuditPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: item.id,
+          sku: item.sku,
           imageUrl: patch.imageUrl,
           price: Number(patch.price),
           category: patch.category,
@@ -137,6 +142,16 @@ export default function CatalogAuditPanel() {
         </button>
         <button
           type="button"
+          onClick={() => setTab('doubtful')}
+          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+            tab === 'doubtful' ? 'bg-amber-700 text-white' : 'bg-stone-100 text-stone-700'
+          }`}
+        >
+          <AlertTriangle className="h-3.5 w-3.5" />
+          Classificação duvidosa ({data.doubtfulClassificationItems?.length || 0})
+        </button>
+        <button
+          type="button"
           onClick={() => setTab('duplicates')}
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
             tab === 'duplicates' ? 'bg-amh-navy text-white' : 'bg-stone-100 text-stone-700'
@@ -213,16 +228,74 @@ export default function CatalogAuditPanel() {
                     </select>
                   </div>
                   <div className="flex items-center">
-                    <button
-                      type="button"
-                      disabled={savingId === item.id}
-                      onClick={() => void saveItem(item)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      {savingId === item.id ? 'A guardar…' : 'Guardar'}
-                    </button>
+                    {item.id.startsWith('preview-') ? (
+                      <span className="rounded-full bg-stone-100 px-3 py-1.5 text-[11px] font-semibold text-stone-600">
+                        Referência externa (importar para editar)
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={savingId === item.id}
+                        onClick={() => void saveItem(item)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        {savingId === item.id ? 'A guardar…' : 'Guardar'}
+                      </button>
+                    )}
                   </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {tab === 'doubtful' && (
+        <div className="mt-4 space-y-3">
+          {(data.doubtfulClassificationItems || []).length === 0 ? (
+            <p className="text-sm text-emerald-700">Nenhum produto com classificação duvidosa.</p>
+          ) : (
+            data.doubtfulClassificationItems.map((item) => {
+              const cur = edits[item.id] || {
+                imageUrl: item.imageUrl || '',
+                price: String(item.price || 0),
+                category: item.category,
+              };
+              return (
+                <div
+                  key={item.id}
+                  className="grid gap-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-4 lg:grid-cols-[1.2fr_1fr_auto]"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-amber-900">
+                      Confiança: {item.confidenceLevel} · {item.classificationReason}
+                    </p>
+                    <p className="font-bold text-amh-navy">{item.name}</p>
+                    <p className="text-xs text-stone-500">Ref. {item.sku} · Atual: {item.category}</p>
+                  </div>
+                  <select
+                    value={cur.category}
+                    onChange={(e) =>
+                      setEdits((prev) => ({ ...prev, [item.id]: { ...cur, category: e.target.value } }))
+                    }
+                    className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
+                  >
+                    {CANONICAL_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={savingId === item.id}
+                    onClick={() => void saveItem(item)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-amh-navy px-4 py-2 text-xs font-bold text-white hover:bg-amh-red disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    Fixar categoria
+                  </button>
                 </div>
               );
             })

@@ -1,16 +1,23 @@
 export type ProductCategory =
   | 'Frutas e legumes'
-  | 'Padaria e pastelaria'
+  | 'Padaria'
   | 'Mercearia'
-  | 'Leite e laticínios'
-  | 'Charcutaria'
-  | 'Carnes'
+  | 'Laticínios'
+  | 'Talho'
   | 'Peixaria'
   | 'Congelados'
+  | 'Refeições preparadas'
+  | 'Charcutaria'
   | 'Bebidas'
   | 'Higiene pessoal'
-  | 'Limpeza e cuidado do lar'
+  | 'Limpeza do lar'
+  | 'Refrigerados'
+  | 'Doces e snacks'
   | 'Outros produtos'
+  | 'Padaria e pastelaria'
+  | 'Leite e laticínios'
+  | 'Carnes'
+  | 'Limpeza e cuidado do lar'
   | 'Padaria & Pastelaria'
   | 'Frutas & Legumes'
   | 'Talho & Charcutaria'
@@ -28,6 +35,17 @@ export interface CatalogProduct {
   previewOnly?: boolean;
   name: string;
   category: ProductCategory;
+  subcategory?: string;
+  productType?: string;
+  attributes?: string[];
+  confidence?: number;
+  confidenceLevel?: 'alta' | 'media' | 'duvidosa';
+  classificationSource?: string;
+  classificationReason?: string;
+  manualCategory?: string;
+  manualSubcategory?: string;
+  classificationLocked?: boolean;
+  rawCategories?: string[];
   price: number;
   unit: string;
   badge?: string;

@@ -4,7 +4,7 @@ type Product={sku:string;name:string;ean?:string;imageUrl?:string};
 type Candidate={ean:string;name?:string;imageUrl:string;source:string};
 export default function CatalogImagePanel(){
  const [products,setProducts]=useState<Product[]>([]),[offset,setOffset]=useState(0),[results,setResults]=useState<Record<string,Candidate|null>>({}),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
- async function load(){setBusy(true);try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error();setProducts((await r.json()).items);setOffset(0);setResults({});setMsg('Catálogo carregado.');}catch{setMsg('Falha ao carregar catálogo.');}finally{setBusy(false)}}
+ async function load(){setBusy(true);try{const r=await fetch('/api/catalog?admin=1',{cache:'no-store'});if(!r.ok)throw Error();setProducts((await r.json()).items);setOffset(0);setResults({});setMsg('Catálogo carregado.');}catch{setMsg('Falha ao carregar catálogo.');}finally{setBusy(false)}}
  const eligible=products.filter(p=>!p.imageUrl&&/^(\d{8}|\d{12,14})$/.test(p.ean||p.sku));
  const batch=eligible.slice(offset,offset+5);
  async function request(data:object){const r=await fetch('/api/catalog/images',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error((await r.json()).error);return r.json();}
