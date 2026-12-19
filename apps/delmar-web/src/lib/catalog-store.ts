@@ -175,3 +175,32 @@ export function approveCatalogImage(sku:string, candidate:{ean:string;imageUrl:s
  });
  pendingImport=next.catch(()=>undefined);return next;
 }
+
+export function updateCatalogProduct(
+  id: string,
+  patch: Partial<Pick<CatalogProduct, 'imageUrl' | 'price' | 'category' | 'brand' | 'inStock'>>
+): Promise<CatalogProduct> {
+  const next = pendingImport.then(async () => {
+    const products = [...(await getCatalogProducts())];
+    const idx = products.findIndex((p) => p.id === id);
+    if (idx < 0) throw Error('Produto não encontrado.');
+    const cur = products[idx];
+    const updated: CatalogProduct = {
+      ...cur,
+      ...(typeof patch.imageUrl === 'string' ? { imageUrl: patch.imageUrl.trim() || undefined } : {}),
+      ...(typeof patch.price === 'number' && Number.isFinite(patch.price) && patch.price >= 0
+        ? { price: Number(patch.price.toFixed(2)) }
+        : {}),
+      ...(typeof patch.category === 'string' && patch.category.trim()
+        ? { category: patch.category.trim() as ProductCategory }
+        : {}),
+      ...(typeof patch.brand === 'string' ? { brand: patch.brand.trim() || undefined } : {}),
+      ...(typeof patch.inStock === 'boolean' ? { inStock: patch.inStock } : {}),
+    };
+    products[idx] = updated;
+    await saveCatalogProducts(products);
+    return updated;
+  });
+  pendingImport = next.catch(() => undefined);
+  return next;
+}

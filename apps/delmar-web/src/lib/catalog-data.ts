@@ -1,4 +1,16 @@
 export type ProductCategory =
+  | 'Frutas e legumes'
+  | 'Padaria e pastelaria'
+  | 'Mercearia'
+  | 'Leite e laticínios'
+  | 'Charcutaria'
+  | 'Carnes'
+  | 'Peixaria'
+  | 'Congelados'
+  | 'Bebidas'
+  | 'Higiene pessoal'
+  | 'Limpeza e cuidado do lar'
+  | 'Outros produtos'
   | 'Padaria & Pastelaria'
   | 'Frutas & Legumes'
   | 'Talho & Charcutaria'
@@ -10,6 +22,7 @@ export interface CatalogProduct {
   id: string;
   sku: string;
   ean?: string;
+  brand?: string;
   imageUrl?: string;
   imageSource?: string;
   previewOnly?: boolean;

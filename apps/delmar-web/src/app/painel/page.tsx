@@ -5,6 +5,7 @@ import RetailConnectPanel from '@/components/RetailConnectPanel';
 import ReferenceLibraryPanel from '@/components/ReferenceLibraryPanel';
 import AmanhecerImportPanel from '@/components/AmanhecerImportPanel';
 import CatalogImagePanel from '@/components/CatalogImagePanel';
+import CatalogAuditPanel from '@/components/CatalogAuditPanel';
 import BusinessDashboard from '@/components/BusinessDashboard';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -718,6 +719,10 @@ export default function PainelLojaPage() {
             })}
           </div>
         )}
+
+        <div className="mt-8">
+          <CatalogAuditPanel />
+        </div>
       </div>
     </div>
   );
