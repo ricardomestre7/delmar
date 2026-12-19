@@ -138,7 +138,7 @@ try {
   const catData = await catRes.json();
   assert.equal(catData.items.some((p) => p.id === 'p-sem-imagem'), false, 'Produto sem imagem não pode aparecer na API pública');
   const det = catData.items.find((p) => p.id === 'p-detergente-misclass');
-  assert.equal(det?.category, 'Limpeza e cuidado do lar', 'Detergente deve ser reclassificado para Limpeza e cuidado do lar');
+  assert.equal(det?.category, 'Limpeza do lar', 'Detergente deve ser reclassificado para Limpeza do lar');
   assert.equal(det?.brand, 'Amanhecer');
   assert.ok(catData.items.some((p) => p.id === 'p-arroz-500g') && catData.items.some((p) => p.id === 'p-arroz-1kg'), 'Variantes de tamanho devem ser preservadas');
   console.log('✓ Limpeza pública, reclassificação de detergentes e preservação de variantes validadas');

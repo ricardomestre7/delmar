@@ -43,6 +43,7 @@ export async function GET() {
         brand: ref.brand || 'Amanhecer',
         name: ref.name,
         category: (ref.categories?.[0] || 'Mercearia') as CatalogProduct['category'],
+        rawCategories: ref.categories,
         price: 0,
         unit: ref.quantity || 'unid.',
         description: 'Referência de catálogo. Preço e disponibilidade por confirmar na loja.',
@@ -71,6 +72,9 @@ export async function PATCH(req: NextRequest) {
       imageUrl?: string;
       price?: number;
       category?: string;
+      manualCategory?: string;
+      manualSubcategory?: string;
+      classificationLocked?: boolean;
       brand?: string;
       inStock?: boolean;
     };
@@ -81,6 +85,9 @@ export async function PATCH(req: NextRequest) {
       imageUrl: body.imageUrl,
       price: body.price,
       category: body.category as CatalogProduct['category'] | undefined,
+      manualCategory: body.manualCategory,
+      manualSubcategory: body.manualSubcategory,
+      classificationLocked: body.classificationLocked,
       brand: body.brand,
       inStock: body.inStock,
     });

@@ -1,21 +1,16 @@
 import type { CatalogProduct } from './catalog-data';
+import {
+  classifyCommercialProduct,
+  H01_CATEGORIES,
+  matchesTolerantSearch,
+  normalizePlain,
+  resolveBrand,
+  type H01Category,
+} from './classification-v2';
 
-export const CANONICAL_CATEGORIES = [
-  'Frutas e legumes',
-  'Padaria e pastelaria',
-  'Mercearia',
-  'Leite e laticínios',
-  'Charcutaria',
-  'Carnes',
-  'Peixaria',
-  'Congelados',
-  'Bebidas',
-  'Higiene pessoal',
-  'Limpeza e cuidado do lar',
-  'Outros produtos',
-] as const;
-
-export type CanonicalCategory = (typeof CANONICAL_CATEGORIES)[number];
+export const CANONICAL_CATEGORIES = H01_CATEGORIES;
+export type CanonicalCategory = H01Category;
+export { matchesTolerantSearch, classifyCommercialProduct };
 
 const INVALID_IMG_TOKENS = [
   'placeholder',
@@ -49,78 +44,23 @@ export function hasConfirmedPrice(product: Pick<CatalogProduct, 'price' | 'previ
 }
 
 export function normalizeText(value?: string | null): string {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return normalizePlain(value);
 }
 
-export function extractProductBrand(product: Pick<CatalogProduct, 'brand' | 'name' | 'isOwnBrand' | 'imageSource'>): string {
-  if (product.brand && product.brand.trim()) return product.brand.trim();
-  const norm = normalizeText(product.name);
-  if (product.isOwnBrand || norm.includes('amanhecer') || normalizeText(product.imageSource).includes('amanhecer')) {
-    return 'Amanhecer';
-  }
-  return 'Delmar Seleção';
+export function extractProductBrand(
+  product: Pick<CatalogProduct, 'brand' | 'name' | 'isOwnBrand' | 'imageSource'>
+): string {
+  return resolveBrand(product);
 }
 
 export function classifyProductCategory(
-  product: Pick<CatalogProduct, 'name' | 'category' | 'description'>
+  product: Pick<CatalogProduct, 'name' | 'category' | 'description' | 'manualCategory' | 'classificationLocked' | 'rawCategories'>
 ): CanonicalCategory {
-  const rawCat = normalizeText(product.category);
-  const text = normalizeText(`${product.name} ${product.description} ${product.category}`);
-
-  // Corrigir classificações inadequadas primeiro (ex.: detergentes em Mercearia/Bebidas)
-  if (/(detergente|lixivia|amaciador|lava tudo|desengordurante|limpa vidros|tira nodoas|esfregao|papel cozinha|guardanapo|saco do lixo|cuidado do lar|limpeza)/.test(text)) {
-    return 'Limpeza e cuidado do lar';
-  }
-  if (/(shampoo|champo|gel de banho|sabonete|pasta de dentes|escova de dentes|desodorizante|papel higienico|fralda|penso|higiene pessoal|creme hidratante)/.test(text)) {
-    return 'Higiene pessoal';
-  }
-  if (/(congelad|gelado|douradinhos|ervilhas ultracongeladas|batata pre frita)/.test(text)) {
-    return 'Congelados';
-  }
-  if (/(bacalhau|peixe|sardinha|dourada|robalo|salmao|camarao|atum fresco|pescada|peixaria)/.test(text)) {
-    return 'Peixaria';
-  }
-  if (/(fiambre|presunto|chourico|salpicao|mortadela|bacon|charcutaria)/.test(text)) {
-    return 'Charcutaria';
-  }
-  if (/(febras|bife|frango|novilho|porco|carne|alheira|salsicha fresca|talho)/.test(text)) {
-    return 'Carnes';
-  }
-  if (/(leite|iogurte|queijo|manteiga|natas|requeijao|laticinio|lacteo|bebida vegetal)/.test(text)) {
-    return 'Leite e laticínios';
-  }
-  if (/(fruta|legume|maca|banana|laranja|pera|tomate|batata|cebola|alface|cenoura|couve|horta)/.test(text)) {
-    return 'Frutas e legumes';
-  }
-  if (/(pao|broa|bolo|pastelaria|croissant|papo seco|regueifa|bolacha maria|tosta)/.test(text)) {
-    return 'Padaria e pastelaria';
-  }
-  if (/(agua|sumo|nectar|refrigerante|cola|cerveja|vinho|cha frio|cafe|bebida)/.test(text)) {
-    return 'Bebidas';
-  }
-  if (/(azeite|arroz|massa|esparguete|farinha|acucar|sal |oleo|conserva|atum em lata|salsicha em lata|cereal|cereais|bolacha|chocolate|compota|mel |vinagre|feijao|grao|mercearia)/.test(text)) {
-    return 'Mercearia';
-  }
-
-  // Fallback por categoria original (exceto Marca Própria Amanhecer, que é coleção)
-  const exact = CANONICAL_CATEGORIES.find((c) => normalizeText(c) === rawCat);
-  if (exact) return exact;
-  if (rawCat.includes('mercearia')) return 'Mercearia';
-  if (rawCat.includes('padaria') || rawCat.includes('pastelaria')) return 'Padaria e pastelaria';
-  if (rawCat.includes('fruta') || rawCat.includes('legume')) return 'Frutas e legumes';
-  if (rawCat.includes('talho')) return 'Carnes';
-  if (rawCat.includes('peixaria')) return 'Peixaria';
-  return 'Outros produtos';
+  return classifyCommercialProduct(product).category;
 }
 
 export function extractQuantitySignature(name: string, unit?: string): string {
-  const combined = normalizeText(`${name} ${unit || ''}`);
+  const combined = normalizePlain(`${name} ${unit || ''}`);
   const matches = combined.match(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr|l|ml|cl|un|unid|pack|cx)\b/g);
   return matches ? matches.sort().join('|') : '';
 }
@@ -130,7 +70,7 @@ function completenessScore(p: CatalogProduct): number {
   if (hasValidProductImage(p.imageUrl)) score += 100;
   if (hasConfirmedPrice(p)) score += 40;
   if (p.ean) score += 20;
-  if (p.description && !p.description.includes('Referência em testes')) score += 15;
+  if (p.description && !p.description.includes('Referência em testes') && !p.description.includes('Referência de catálogo')) score += 15;
   if (p.inStock) score += 10;
   return score;
 }
@@ -165,9 +105,9 @@ export function detectDuplicates(products: CatalogProduct[]): {
     if (p.sku && p.sku.trim()) {
       add(`sku:${p.sku.trim().toLowerCase()}`, 'Mesma referência/SKU', p);
     }
-    const brand = normalizeText(extractProductBrand(p));
+    const brand = normalizePlain(extractProductBrand(p));
     const qty = extractQuantitySignature(p.name, p.unit);
-    const cleanName = normalizeText(p.name)
+    const cleanName = normalizePlain(p.name)
       .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr|l|ml|cl|un|unid|pack|cx)\b/g, '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -205,7 +145,6 @@ export function detectDuplicates(products: CatalogProduct[]): {
       items: sorted,
     });
 
-    // Só oculta automaticamente na montra pública quando não há contradição de preços/variantes
     if (!hasContradiction) {
       for (const dup of sorted.slice(1)) {
         hiddenDuplicateIds.add(dup.id);
@@ -217,13 +156,19 @@ export function detectDuplicates(products: CatalogProduct[]): {
 }
 
 export function normalizeCatalogProduct(p: CatalogProduct): CatalogProduct {
-  const brand = extractProductBrand(p);
-  const category = classifyProductCategory(p);
-  const isOwnBrand = Boolean(p.isOwnBrand || brand.toLowerCase() === 'amanhecer');
+  const res = classifyCommercialProduct(p);
+  const isOwnBrand = Boolean(p.isOwnBrand || res.brand.toLowerCase() === 'amanhecer');
   return {
     ...p,
-    brand,
-    category,
+    brand: res.brand,
+    category: res.category,
+    subcategory: res.subcategory,
+    productType: res.productType,
+    attributes: res.attributes,
+    confidence: res.confidence,
+    confidenceLevel: res.confidenceLevel,
+    classificationSource: res.source,
+    classificationReason: res.reason,
     isOwnBrand,
   };
 }
@@ -240,12 +185,39 @@ export function auditCatalogInventory(products: CatalogProduct[]) {
   const withValidImage = normalized.filter((p) => hasValidProductImage(p.imageUrl));
   const withoutImageItems = normalized.filter((p) => !hasValidProductImage(p.imageUrl));
   const withoutPrice = normalized.filter((p) => !hasConfirmedPrice(p));
+  const doubtfulClassificationItems = normalized.filter((p) => p.confidenceLevel === 'duvidosa');
   const { groups: duplicateGroups } = detectDuplicates(normalized);
 
   const categoryCounts: Record<string, number> = {};
+  const subcategoryCounts: Record<string, Record<string, number>> = {};
+  let confirmedDelmarCount = 0;
+  let referenceValidationCount = 0;
+
   for (const p of withValidImage) {
     categoryCounts[p.category] = (categoryCounts[p.category] || 0) + 1;
+    const sub = p.subcategory || 'Geral';
+    if (!subcategoryCounts[p.category]) subcategoryCounts[p.category] = {};
+    subcategoryCounts[p.category][sub] = (subcategoryCounts[p.category][sub] || 0) + 1;
+    if (hasConfirmedPrice(p)) confirmedDelmarCount++;
+    else referenceValidationCount++;
   }
+
+  const classificationChanges = products
+    .map((orig, idx) => {
+      const next = normalized[idx];
+      return {
+        id: orig.id,
+        sku: orig.sku,
+        name: orig.name,
+        previousCategory: orig.category,
+        newCategory: next.category,
+        subcategory: next.subcategory,
+        confidenceLevel: next.confidenceLevel,
+        source: next.classificationSource,
+        reason: next.classificationReason,
+      };
+    })
+    .filter((c) => normalizePlain(c.previousCategory) !== normalizePlain(c.newCategory));
 
   return {
     summary: {
@@ -253,11 +225,17 @@ export function auditCatalogInventory(products: CatalogProduct[]) {
       withValidImage: withValidImage.length,
       withoutImage: withoutImageItems.length,
       withoutPrice: withoutPrice.length,
+      doubtfulCount: doubtfulClassificationItems.length,
       duplicateGroupsCount: duplicateGroups.length,
+      confirmedDelmarCount,
+      referenceValidationCount,
       categoryCounts,
+      subcategoryCounts,
     },
     withoutImageItems,
+    doubtfulClassificationItems,
     duplicateGroups,
+    classificationChanges,
     allItems: normalized,
   };
 }
