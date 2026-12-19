@@ -48,11 +48,11 @@ export default function NutritionClient({ areas, entries }: Props) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/catalog?preview=1', { cache: 'no-store' })
+    fetch('/api/catalog', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d && Array.isArray(d.items)) {
-          setCatalogItems(d.items);
+          setCatalogItems(d.items.filter((p: CatalogProduct) => hasConfirmedPrice(p) && p.inStock));
         }
       })
       .catch(() => {})
@@ -85,6 +85,7 @@ export default function NutritionClient({ areas, entries }: Props) {
 
     return catalogItems
       .filter((p) => {
+        if (!hasConfirmedPrice(p) || !p.inStock) return false;
         if (query.trim()) {
           return matchesTolerantSearch(`${p.name} ${p.description} ${p.category} ${p.brand || ''}`, query);
         }

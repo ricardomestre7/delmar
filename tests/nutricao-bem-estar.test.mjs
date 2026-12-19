@@ -11,6 +11,11 @@ const APP_DIR = path.join(RAIZ, 'apps', 'delmar-web');
 const ARTEFACTOS = process.argv[2] ? path.resolve(process.argv[2]) : null;
 const SENHA = 'senha-delmar-nutricao-2026';
 
+if (!fs.existsSync(path.join(APP_DIR, '.next', 'BUILD_ID'))) {
+  console.log('ℹ apps/delmar-web/.next não compilado neste passo; teste HTTP saltado.');
+  process.exit(0);
+}
+
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'delmar-nut-'));
 fs.writeFileSync(
   path.join(tmp, 'catalog.json'),
@@ -26,6 +31,19 @@ fs.writeFileSync(
       imageUrl: '/images/historia/fachada-amanhecer.jpg',
       description: 'Azeite virgem extra de origem selecionada.',
       inStock: true,
+    },
+    {
+      id: 'nut-ref-unconfirmed',
+      sku: 'REF-000',
+      brand: 'Amanhecer',
+      name: 'Referência Não Confirmada Nutrição',
+      category: 'Mercearia',
+      price: 0,
+      previewOnly: true,
+      unit: '500g',
+      imageUrl: '/images/historia/delmar-ha-11-anos.png',
+      description: 'Não deve aparecer como produto disponível na página Nutrição.',
+      inStock: false,
     },
   ])
 );
@@ -97,6 +115,8 @@ try {
       await desk.goto(`${base}/nutricao-bem-estar`, { waitUntil: 'networkidle' });
       await desk.getByText('Conheça melhor o que consome.').waitFor({ state: 'visible' });
       await desk.getByText('Sopa de legumes da época').waitFor({ state: 'visible' });
+      await desk.getByText('Azeite Virgem Extra 750ml').waitFor({ state: 'visible' });
+      assert.equal(await desk.getByText('Referência Não Confirmada Nutrição').count(), 0, 'Referências não confirmadas não devem aparecer em Nutrição & Bem-estar');
       const navTexts = await desk.locator('nav[aria-label="Navegação principal"] a').allInnerTexts();
       const idxNov = navTexts.findIndex((t) => t.includes('Novidades'));
       const idxNut = navTexts.findIndex((t) => t.includes('Nutrição & Bem-estar'));
