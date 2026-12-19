@@ -183,11 +183,16 @@ export function updateCatalogProduct(
       CatalogProduct,
       'imageUrl' | 'price' | 'category' | 'brand' | 'inStock' | 'manualCategory' | 'manualSubcategory' | 'classificationLocked'
     >
-  >
+  >,
+  sku?: string
 ): Promise<CatalogProduct> {
   const next = pendingImport.then(async () => {
     const products = [...(await getCatalogProducts())];
-    const idx = products.findIndex((p) => p.id === id);
+    const idx = sku
+      ? products.findIndex((p) => p.sku === sku && p.id === id) !== -1
+        ? products.findIndex((p) => p.sku === sku && p.id === id)
+        : products.findIndex((p) => p.sku === sku)
+      : products.findIndex((p) => p.id === id);
     if (idx < 0) throw Error('Produto não encontrado.');
     const cur = products[idx];
     const lockManual = typeof patch.classificationLocked === 'boolean'

@@ -3,6 +3,7 @@ import { getCatalogProducts } from '@/lib/catalog-store';
 import { readReferences, type Reference } from '@/lib/reference-library';
 import type { CatalogProduct } from '@/lib/catalog-data';
 import { filterPublicCatalog, matchesTolerantSearch, normalizeCatalogProduct } from '@/lib/catalog-quality';
+import { isStaffAuthenticated } from '@/lib/internal-auth';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -63,8 +64,11 @@ export async function GET(req: NextRequest) {
     p.imageUrl || !p.ean || !imageByEan.has(p.ean) ? p : { ...p, ...imageByEan.get(p.ean) }
   );
 
+  const wantAdmin = searchParams.get('admin') === '1' && (await isStaffAuthenticated());
+  const baseList = wantAdmin ? illustrated.map(normalizeCatalogProduct) : filterPublicCatalog(illustrated);
+
   // Exibição pública: apenas produtos com imagem válida e sem duplicidades óbvias
-  const publicItems = filterPublicCatalog(illustrated).filter((p) => {
+  const publicItems = baseList.filter((p) => {
     if (category && category !== 'Todas' && p.category !== category) return false;
     if (subcategory && subcategory !== 'Todas' && p.subcategory !== subcategory) return false;
     if (ownBrand && !p.isOwnBrand) return false;

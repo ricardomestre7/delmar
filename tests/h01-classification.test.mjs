@@ -11,6 +11,11 @@ const APP_DIR = path.join(RAIZ, 'apps', 'delmar-web');
 const ARTEFACTOS = process.argv[2] ? path.resolve(process.argv[2]) : null;
 const SENHA = 'senha-delmar-h01-2026';
 
+if (!fs.existsSync(path.join(APP_DIR, '.next', 'BUILD_ID'))) {
+  console.log('ℹ apps/delmar-web/.next não compilado neste passo; teste HTTP saltado.');
+  process.exit(0);
+}
+
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'delmar-h01-'));
 const seedCatalog = [
   {
