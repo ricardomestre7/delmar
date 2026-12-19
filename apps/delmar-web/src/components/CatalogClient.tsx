@@ -35,6 +35,7 @@ import { useCart } from '@/components/CartContext';
 interface CatalogClientProps {
   initialFilterOwnBrand?: boolean;
   initialFilterFlyer?: boolean;
+  initialCategory?: string;
 }
 
 type SortMode = 'default' | 'name-asc' | 'price-asc' | 'price-desc';
@@ -79,12 +80,17 @@ function CategoryIcon({ category }: { category: string }) {
 export function CatalogClient({
   initialFilterOwnBrand = false,
   initialFilterFlyer = false,
+  initialCategory,
 }: CatalogClientProps) {
   const { addItem } = useCart();
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [brokenIds, setBrokenIds] = useState<Record<string, boolean>>({});
-  const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
+  const resolvedInitialCategory =
+    initialCategory && (CANONICAL_CATEGORIES as readonly string[]).includes(initialCategory)
+      ? initialCategory
+      : 'Todas';
+  const [selectedCategory, setSelectedCategory] = useState<string>(resolvedInitialCategory);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('Todas');
   const [selectedBrand, setSelectedBrand] = useState<string>('Todas');
   const [promoFilter, setPromoFilter] = useState<'all' | 'flyer' | 'ownBrand'>(
@@ -250,6 +256,9 @@ export function CatalogClient({
             className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-semibold text-amh-navy outline-none focus:border-amh-red"
           >
             <option value="Todas">Categorias ({visibleBase.length})</option>
+            {selectedCategory !== 'Todas' && !activeCategories.some((c) => c.name === selectedCategory) && (
+              <option value={selectedCategory}>{selectedCategory} (0)</option>
+            )}
             {activeCategories.map((c) => (
               <option key={c.name} value={c.name}>
                 {c.name} ({c.count})
