@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <main className="bg-white">
+    <div className="bg-white">
       <EditorialHero
         eyebrow="Furadouro · Rede Amanhecer"
         title="Da nossa casa para a sua"
@@ -37,7 +37,7 @@ export default function HomePage() {
             title: 'Padaria',
             description:
               'Pão tradicional, pastelaria e opções de pequeno-almoço e lanche para a rotina da família.',
-            href: '/catalogo?category=Padaria%20e%20pastelaria',
+            href: '/catalogo?category=Padaria',
             ctaLabel: 'Ver secção',
             imageSrc: '/images/padaria-editorial.jpg',
             imageAlt: 'Secção de Padaria do Delmar Supermercados',
@@ -109,6 +109,6 @@ export default function HomePage() {
           },
         ]}
       />
-    </main>
+    </div>
   );
 }

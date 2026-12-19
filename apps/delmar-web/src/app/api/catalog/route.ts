@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
 
   const catalog = await getCatalogProducts();
   let references: Reference[] = [];
+  let referenceLibraryStatus: 'ok' | 'unavailable' = 'ok';
   const imageByEan = new Map<string, { imageUrl: string; imageSource: string }>();
   try {
     references = await readReferences();
@@ -31,7 +32,8 @@ export async function GET(req: NextRequest) {
       }
     }
   } catch {
-    /* O catálogo continua disponível sem a biblioteca */
+    /* O catálogo continua disponível sem a biblioteca, mas sinaliza indisponibilidade */
+    referenceLibraryStatus = 'unavailable';
   }
 
   const existingEans = new Set(catalog.map((p) => p.ean).filter(Boolean));
@@ -88,7 +90,8 @@ export async function GET(req: NextRequest) {
     count: publicItems.length,
     confirmedCount,
     referencePreviewCount,
-    totalReferencesInLibrary: references.length,
+    totalReferencesInLibrary: referenceLibraryStatus === 'ok' ? references.length : null,
+    referenceLibraryStatus,
     items: publicItems,
   });
 }

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default async function CatalogoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ flyer?: string; ownBrand?: string }>;
+  searchParams: Promise<{ flyer?: string; ownBrand?: string; category?: string }>;
 }) {
   const params = await searchParams;
   return (
@@ -28,6 +28,7 @@ export default async function CatalogoPage({
           <CatalogClient
             initialFilterFlyer={params.flyer === 'true'}
             initialFilterOwnBrand={params.ownBrand === 'true'}
+            initialCategory={params.category}
           />
         </div>
       </div>
