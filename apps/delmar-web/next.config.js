@@ -3,6 +3,11 @@ const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
+  env: {
+    NEXT_PUBLIC_CM_COMPANION_ENABLED: process.env.NEXT_PUBLIC_CM_COMPANION_ENABLED ?? 'true',
+    NEXT_PUBLIC_CM_COMPANION_AVATAR:
+      process.env.NEXT_PUBLIC_CM_COMPANION_AVATAR ?? '/images/delmar-mascote-personalizado.webp',
+  },
   async headers() {
     return [
       {
